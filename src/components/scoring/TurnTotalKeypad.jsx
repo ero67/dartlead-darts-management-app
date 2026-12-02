@@ -6,9 +6,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
-const KEY = 'flex min-h-12 short:min-h-7 items-center justify-center rounded-lg border bg-card font-display text-2xl font-semibold transition-colors disabled:pointer-events-none disabled:opacity-40';
+const KEY = 'flex min-h-12 short:min-h-7 items-center justify-center rounded-lg border bg-card font-display text-2xl font-semibold transition-colors disabled:pointer-events-none disabled:opacity-40 md:text-5xl';
+const QUICK_KEY = cn(KEY, 'border-primary/40 bg-primary/10 text-primary md:min-h-20');
 
-// Visit totals that come up all the time; one tap fills the readout.
+// Visit totals that come up all the time; one tap fills the readout. They get
+// their own band above the digits, never beside them: a quick key replaces
+// the typed total, so a near-miss on a digit shouldn't land on one.
 const QUICK_SCORES = [26, 41, 45, 60, 81, 85, 100, 140, 180];
 
 // 3-dart total entry: big readout, undo, and either an on-screen keypad or a
@@ -60,7 +63,7 @@ export function TurnTotalKeypad({
   );
 
   const clearButton = (
-    <button className={cn(KEY, 'font-sans text-base font-medium text-muted-foreground')} onClick={clear} type="button" disabled={disabled || !value}>
+    <button className={cn(KEY, 'font-sans text-base font-medium text-muted-foreground md:text-xl')} onClick={clear} type="button" disabled={disabled || !value}>
       {t('match.clear')}
     </button>
   );
@@ -95,15 +98,9 @@ export function TurnTotalKeypad({
         </div>
       </div>
       {useOnScreenKeypad && showQuickScores && (
-        <div className="flex shrink-0 gap-1 overflow-x-auto [scrollbar-width:none] short:hidden [&::-webkit-scrollbar]:hidden">
+        <div className="grid shrink-0 grid-cols-5 gap-1 short:hidden">
           {QUICK_SCORES.map(n => (
-            <button
-              key={n}
-              type="button"
-              className="h-9 shrink-0 rounded-md border px-3 font-display text-lg font-semibold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
-              onClick={() => onChange(String(n))}
-              disabled={disabled}
-            >
+            <button key={n} className={QUICK_KEY} onClick={() => onChange(String(n))} type="button" disabled={disabled}>
               {n}
             </button>
           ))}
