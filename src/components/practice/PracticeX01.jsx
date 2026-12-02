@@ -801,7 +801,7 @@ export function PracticeX01() {
 
       {isMatch(session) ? renderMatchBoard() : renderSoloBoard()}
 
-      <PracticeKeypad>
+      <PracticeKeypad fill>
         {session.settings.scoringMode === 'dart' ? (
           <DartKeypad
             inputMode={inputMode}

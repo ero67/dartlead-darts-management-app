@@ -324,7 +324,7 @@ export function PracticePlay({ title, subtitle, onFinish, children }) {
   const navigate = useNavigate();
   return (
     <div className="flex flex-1 flex-col bg-background text-foreground">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 p-2 sm:p-4">
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-2 p-2 sm:p-4">
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon" className="size-11 shrink-0 text-muted-foreground" aria-label={t('practice.backToPractice')} onClick={() => navigate('/practice')}>
             <ArrowLeft />
@@ -442,7 +442,10 @@ export function PracticeStrip({ cells, round = false, label, className }) {
   );
 }
 
-// Wrapper that gives the keypad its card.
-export function PracticeKeypad({ children }) {
-  return <div className="flex flex-col overflow-hidden rounded-xl border">{children}</div>;
+// Wrapper that gives the keypad its card. `fill` lets it take the height left
+// under the board, as the match screen does, for pads built to stretch
+// (TurnTotalKeypad, DartKeypad) so a tablet gets tall keys; fixed-size pads
+// leave it off, or the card grows empty below them.
+export function PracticeKeypad({ fill = false, children }) {
+  return <div className={`flex flex-col overflow-hidden rounded-xl border ${fill ? 'min-h-0 flex-1' : ''}`}>{children}</div>;
 }
