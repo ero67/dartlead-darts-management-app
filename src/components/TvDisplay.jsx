@@ -18,7 +18,7 @@ import { boardQueues } from '../utils/boardSchedule';
 import { getQualifyingPlayers } from '../utils/qualifiers';
 import { liveMatchChance } from '../lib/legChance';
 import { biggestUpset, firstResultAt, formatChance } from '../utils/upsets';
-import { tvStage, currentRound, podium, scenesFor, boardNumberOf } from '../utils/tvStage';
+import { tvStage, currentRound, podium, scenesFor, boardNumberOf, splitScreen, panelGrid, splitTier } from '../utils/tvStage';
 import checkoutData from '../data/checkouts.json';
 import { LastVisitChip } from './tournament/LiveMatchesTab';
 import { useLastVisits } from '@/hooks/useLastVisits';
@@ -33,7 +33,8 @@ import { PartnerStrip } from './shared/PartnerStrip';
 // TV / wall display for a tournament: no login, no navigation, read from
 // across the room. The screen follows the stage of the night (utils/tvStage):
 // before the start the players, during groups the live boards and standings,
-// in the playoffs the bracket, at the end the podium. A rail at the bottom
+// in the playoffs the bracket, at the end the podium. While matches are live
+// the boards stay on the left and the other scenes rotate beside them. A rail at the bottom
 // always says who plays next on which board; a 180, a ton-plus checkout or a
 // match won takes over the screen for a few seconds.
 //
@@ -75,6 +76,8 @@ const roundRobin = (queues) => {
 // bracket fit survive. On a TV they sit in one grid cell and cross-fade; on a
 // phone the page scrolls and hidden scenes collapse.
 const SCENE_CLASS = 'min-h-0 transition-opacity duration-700 motion-reduce:transition-none tv:col-start-1 tv:row-start-1 tv:h-full tv:[&[hidden]]:block tv:[&[hidden]]:pointer-events-none tv:[&[hidden]]:opacity-0';
+// Split-screen panels: the cell counts come in as --cols / --rows (see panelGrid).
+const VAR_GRID = 'tv:grid-cols-[repeat(var(--cols),minmax(0,1fr))] tv:grid-rows-[repeat(var(--rows),minmax(0,1fr))]';
 
 // Live board sizes by how many boards share the screen (TV only; phones get
 // the base sizes).
@@ -82,7 +85,12 @@ const BOARD_SIZE = {
   xl: { name: 'tv:text-[4rem]', score: 'tv:text-[13rem]', legs: 'tv:text-[3rem]', plate: 'tv:text-[3.5rem]', meta: 'tv:text-[1.75rem]', row: 'tv:gap-8 tv:px-6 tv:py-4', chip: 'tv:text-[4rem]', chance: 'tv:text-[1.5rem]' },
   lg: { name: 'tv:text-[3rem]', score: 'tv:text-[9rem]', legs: 'tv:text-[2.25rem]', plate: 'tv:text-[3rem]', meta: 'tv:text-[1.5rem]', row: 'tv:gap-6 tv:px-5 tv:py-3', chip: 'tv:text-[3rem]', chance: 'tv:text-[1.375rem]' },
   md: { name: 'tv:text-[2.25rem]', score: 'tv:text-[6.5rem]', legs: 'tv:text-[1.75rem]', plate: 'tv:text-[2.5rem]', meta: 'tv:text-[1.375rem]', row: 'tv:gap-5 tv:px-4 tv:py-2', chip: 'tv:text-[2.5rem]', chance: 'tv:text-[1.25rem]' },
-  sm: { name: 'tv:text-[1.75rem]', score: 'tv:text-[4.5rem]', legs: 'tv:text-[1.375rem]', plate: 'tv:text-[2rem]', meta: 'tv:text-[1.125rem]', row: 'tv:gap-4 tv:px-3 tv:py-1', chip: 'tv:text-[2rem]', chance: 'tv:text-[1.125rem]' }
+  // 3–4 boards 2×2 beside the rotating panel: md's height, smaller score and name so names fit the half-width card.
+  mdNarrow: { name: 'tv:text-[1.875rem]', score: 'tv:text-[5.5rem]', legs: 'tv:text-[1.5rem]', plate: 'tv:text-[2.25rem]', meta: 'tv:text-[1.25rem]', row: 'tv:gap-3 tv:px-3 tv:py-2', chip: 'tv:text-[1.875rem]', chance: 'tv:text-[1.125rem]' },
+  // `card` applies only beside the rotating panel, where the cards are shorter.
+  sm: { name: 'tv:text-[1.75rem]', score: 'tv:text-[4.5rem]', legs: 'tv:text-[1.375rem]', plate: 'tv:text-[2rem]', meta: 'tv:text-[1.125rem]', row: 'tv:gap-4 tv:px-3 tv:py-1', chip: 'tv:text-[2rem]', chance: 'tv:text-[1.125rem]', card: 'tv:gap-1 tv:py-2' },
+  // 7+ boards beside the rotating panel: no win-chance bar, tighter card.
+  xs: { name: 'tv:text-[1.5rem]', score: 'tv:text-[3.5rem]', legs: 'tv:text-[1.125rem]', plate: 'tv:text-[1.75rem]', meta: 'tv:text-[1rem]', row: 'tv:gap-3 tv:px-2 tv:py-0', chip: 'tv:text-[1.5rem]', chance: 'tv:text-[1rem]', card: 'tv:gap-1 tv:py-2' }
 };
 
 // Podium steps: gold / silver / bronze as on the rank medals.
@@ -254,7 +262,8 @@ export function TvDisplay() {
     () => scenesFor(stage, { live: boards.length > 0, standings: hasGroups, bracket: hasBracket, stats: hasStats }),
     [stage, boards.length, hasGroups, hasBracket, hasStats]
   );
-  const activeScene = pinnedScene && scenes.includes(pinnedScene) ? pinnedScene : scenes[viewIndex % scenes.length];
+  const { isSplit, rotation } = useMemo(() => splitScreen(scenes, pinnedScene), [scenes, pinnedScene]);
+  const activeScene = pinnedScene && rotation.includes(pinnedScene) ? pinnedScene : rotation[viewIndex % rotation.length];
 
   // Win chance, form and upsets are X01 numbers: none of them for Cricket.
   const isCricketTournament = isCricketGame(tournament?.gameType);
@@ -268,16 +277,16 @@ export function TvDisplay() {
   // One timer per shown scene: the next comes after rotateMs, or after the
   // manual hold ran out. A takeover holds the rotation while it is up.
   useEffect(() => {
-    if (pinnedScene || paused || moment || scenes.length < 2) return undefined;
+    if (pinnedScene || paused || moment || rotation.length < 2) return undefined;
     const delay = Math.max(rotateMs, holdUntil - Date.now());
-    const timer = setTimeout(() => setViewIndex((i) => (i + 1) % scenes.length), delay);
+    const timer = setTimeout(() => setViewIndex((i) => (i + 1) % rotation.length), delay);
     return () => clearTimeout(timer);
-  }, [pinnedScene, paused, moment, scenes.length, rotateMs, viewIndex, holdUntil]);
+  }, [pinnedScene, paused, moment, rotation.length, rotateMs, viewIndex, holdUntil]);
 
   const showScene = useCallback((index) => {
-    setViewIndex((index + scenes.length) % scenes.length);
+    setViewIndex((index + rotation.length) % rotation.length);
     setHoldUntil(Date.now() + MANUAL_HOLD_MS);
-  }, [scenes.length]);
+  }, [rotation.length]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -428,7 +437,7 @@ export function TvDisplay() {
     observer.observe(box);
     if (box.firstElementChild) observer.observe(box.firstElementChild);
     return () => { cancelAnimationFrame(frame); observer.disconnect(); };
-  }, [bracketRounds, scenes]);
+  }, [bracketRounds, rotation]);
 
   const isStale = !!tournament && (error || (lastOkAt > 0 && now.getTime() - lastOkAt > STALE_MS));
   const round = currentRound(bracketRounds);
@@ -448,7 +457,7 @@ export function TvDisplay() {
   };
 
   // ---- scenes -------------------------------------------------------------
-  const tier = boards.length <= 1 ? 'xl' : boards.length === 2 ? 'lg' : boards.length <= 4 ? 'md' : 'sm';
+  const tier = isSplit ? splitTier(boards.length) : boards.length <= 1 ? 'xl' : boards.length === 2 ? 'lg' : boards.length <= 4 ? 'md' : 'sm';
   const S = BOARD_SIZE[tier];
 
   const renderPlayerRow = (name, legs, score, isThrowing, visit) => (
@@ -497,27 +506,36 @@ export function TvDisplay() {
   const isAllCricket = boards.length > 0 && boards.every((m) => isCricketGame(m.game_type));
   const cricketInRow = isAllCricket && boards.length <= 4;
   const LIVE_COLS = { 2: 'tv:grid-cols-2', 3: 'tv:grid-cols-3', 4: 'tv:grid-cols-4' };
+  // Beside the rotating panel: two Cricket boards side by side (they are tall), otherwise panelGrid.
+  const splitGrid = isAllCricket && boards.length === 2 ? { cols: 2, rows: 1 } : panelGrid(boards.length);
+  const cricketSize = isSplit ? ({ xl: 'lg', md: 'md', mdNarrow: 'md' }[tier] || 'sm') : (cricketInRow ? 'lg' : 'md');
   const renderLive = () => (
-    <div className={cn(
-      'grid gap-5 tv:h-full',
-      cricketInRow
-        ? cn(LIVE_COLS[boards.length], 'tv:grid-rows-1')
-        : cn(
-          boards.length > 1 && (boards.length <= 4 ? 'tv:grid-cols-2' : 'tv:grid-cols-3'),
-          boards.length <= 2 ? 'tv:grid-rows-1' : boards.length <= 6 ? 'tv:grid-rows-2' : 'tv:grid-rows-3'
-        )
-    )}>
+    <div
+      className={cn(
+        'grid gap-5 tv:h-full',
+        isSplit
+          ? VAR_GRID
+          : cricketInRow
+            ? cn(LIVE_COLS[boards.length], 'tv:grid-rows-1')
+            : cn(
+              boards.length > 1 && (boards.length <= 4 ? 'tv:grid-cols-2' : 'tv:grid-cols-3'),
+              boards.length <= 2 ? 'tv:grid-rows-1' : boards.length <= 6 ? 'tv:grid-rows-2' : 'tv:grid-rows-3'
+            )
+      )}
+      style={isSplit ? { '--cols': splitGrid.cols, '--rows': splitGrid.rows } : undefined}
+    >
       {boards.map((m) => {
         const p1 = m.player1?.name || '—';
         const p2 = m.player2?.name || '—';
         if (isCricketGame(m.game_type)) {
           const marks = m.live_state?.marks;
           return (
-            <Card key={m.id} className="min-h-0 justify-center gap-4 overflow-hidden py-4">
+            // The scoreboard is tall: beside the panel the card gives up some padding.
+            <Card key={m.id} className={cn('min-h-0 justify-center gap-4 overflow-hidden py-4', isSplit && 'tv:gap-1 tv:py-2', isSplit && S.card)}>
               {renderBoardHeader(m)}
               <div className="flex items-center gap-8 px-4">
                 <CricketMarksTable
-                  size={cricketInRow ? 'lg' : 'md'}
+                  size={cricketSize}
                   players={[
                     { name: p1, points: m.player1_current_score ?? 0, legs: m.player1_legs ?? 0 },
                     { name: p2, points: m.player2_current_score ?? 0, legs: m.player2_legs ?? 0 }
@@ -535,13 +553,13 @@ export function TvDisplay() {
         }
         const turn = m.current_player;
         return (
-          <Card key={m.id} className="min-h-0 justify-center gap-3 overflow-hidden py-4">
+          <Card key={m.id} className={cn('min-h-0 justify-center gap-3 overflow-hidden py-4', isSplit && S.card)}>
             {renderBoardHeader(m)}
             <div className="flex flex-col gap-1 px-2">
               {renderPlayerRow(p1, m.player1_legs ?? 0, m.player1_current_score ?? m.starting_score ?? 501, turn === 0, lastVisits[m.id]?.player === 0 ? lastVisits[m.id] : null)}
               {renderPlayerRow(p2, m.player2_legs ?? 0, m.player2_current_score ?? m.starting_score ?? 501, turn === 1, lastVisits[m.id]?.player === 1 ? lastVisits[m.id] : null)}
             </div>
-            {renderWinChance(chanceFor(m))}
+            {tier !== 'xs' && renderWinChance(chanceFor(m))}
           </Card>
         );
       })}
@@ -550,15 +568,24 @@ export function TvDisplay() {
 
   // Rows stretch to fill the scene: the table is read from across the room.
   const groupCount = (tournament?.groups || []).length;
-  const standingsText = groupCount <= 2 ? 'tv:text-[2rem]' : groupCount <= 4 ? 'tv:text-[1.625rem]' : 'tv:text-[1.375rem]';
-  const STANDINGS_COLS = 'grid grid-cols-[2ch_minmax(0,1fr)_2ch_2ch_3.5ch_4.5ch] items-center gap-x-[0.8em] px-[0.5em]';
+  const standingsText = isSplit
+    ? (groupCount <= 2 ? 'tv:text-[1.625rem]' : groupCount <= 4 ? 'tv:text-[1.375rem]' : 'tv:text-[1.125rem]')
+    : (groupCount <= 2 ? 'tv:text-[2rem]' : groupCount <= 4 ? 'tv:text-[1.625rem]' : 'tv:text-[1.375rem]');
+  // Beside the live boards there is no room for the Played column.
+  const STANDINGS_COLS = cn('grid grid-cols-[2ch_minmax(0,1fr)_2ch_2ch_3.5ch_4.5ch] items-center gap-x-[0.8em] px-[0.5em]', isSplit && 'tv:grid-cols-[2ch_minmax(0,1fr)_2ch_3.5ch_4.5ch]');
+  const playedClass = cn('text-right', isSplit && 'tv:hidden');
+  const groupGrid = panelGrid(groupCount);
   const renderStandings = () => (
-    <div className={cn(
-      'grid gap-5 tv:h-full',
-      groupCount === 2 && 'tv:grid-cols-2',
-      groupCount > 2 && groupCount <= 4 && 'tv:grid-cols-2 tv:grid-rows-2',
-      groupCount > 4 && 'tv:grid-cols-3'
-    )}>
+    <div
+      className={cn(
+        'grid gap-5 tv:h-full',
+        isSplit && VAR_GRID,
+        !isSplit && groupCount === 2 && 'tv:grid-cols-2',
+        !isSplit && groupCount > 2 && groupCount <= 4 && 'tv:grid-cols-2 tv:grid-rows-2',
+        !isSplit && groupCount > 4 && 'tv:grid-cols-3'
+      )}
+      style={isSplit ? { '--cols': groupGrid.cols, '--rows': groupGrid.rows } : undefined}
+    >
       {(tournament.groups || []).map((g) => {
         const rows = g.standings || [];
         return (
@@ -568,7 +595,7 @@ export function TvDisplay() {
               <div className={cn(STANDINGS_COLS, 'border-b pb-1 text-base text-muted-foreground tv:text-[1.125rem]')}>
                 <span>#</span>
                 <span>{t('management.player')}</span>
-                <span className="text-right">{t('management.played')}</span>
+                <span className={playedClass}>{t('management.played')}</span>
                 <span className="text-right">{t('management.won')}</span>
                 <span className="text-right">{t('management.legsDiff')}</span>
                 <span className="truncate text-right">{isCricketTournament ? t('common.mpr') : t('management.avg')}</span>
@@ -582,7 +609,7 @@ export function TvDisplay() {
                   <div key={s.player.id} className={cn(STANDINGS_COLS, 'rounded-md tabular-nums', qualifies && 'bg-primary/15 shadow-[inset_0.3em_0_0_var(--primary)]')}>
                     <span className={cn('font-display font-semibold text-muted-foreground', qualifies && 'text-primary')}>{i + 1}</span>
                     <span className="truncate font-semibold">{s.player.name}</span>
-                    <span className="text-right">{s.matchesPlayed}</span>
+                    <span className={playedClass}>{s.matchesPlayed}</span>
                     <span className="text-right">{s.matchesWon}</span>
                     <span className={cn('text-right', diff >= 0 ? 'text-primary' : 'text-destructive')}>{diff > 0 ? '+' : ''}{diff}</span>
                     <span className="text-right">{(s.average || 0).toFixed(isCricketTournament ? 2 : 1)}</span>
@@ -619,7 +646,7 @@ export function TvDisplay() {
             {b.rows.length === 0 ? (
               <p className="py-6 text-center text-xl text-muted-foreground">—</p>
             ) : b.rows.map((r, i) => (
-              <div key={r.player?.id || i} className={cn('grid grid-cols-[1.5ch_minmax(0,1fr)_auto] items-baseline gap-x-4 text-xl leading-snug tv:text-[1.75rem]', i === 0 && 'font-semibold tv:text-[2.375rem]')}>
+              <div key={r.player?.id || i} className={cn('grid grid-cols-[1.5ch_minmax(0,1fr)_auto] items-baseline gap-x-4 text-xl leading-snug tv:text-[1.75rem]', isSplit && 'tv:text-[1.5rem]', i === 0 && cn('font-semibold', isSplit ? 'tv:text-[2rem]' : 'tv:text-[2.375rem]'))}>
                 <span className={cn('font-display text-muted-foreground', i === 0 && 'text-primary')}>{i + 1}</span>
                 <span className="truncate">{r.player?.name || t('common.unknown')}</span>
                 <span className="font-display tabular-nums">{r.value}</span>
@@ -636,16 +663,23 @@ export function TvDisplay() {
     const pod = podium(tournament, bracketRounds);
     const records = statBoards.filter((b) => b.rows[0]).map((b) => ({ key: b.key, title: b.title, value: b.rows[0].value, name: b.rows[0].player?.name }));
     const groupWinners = (tournament.groups || []).map((g) => ({ id: g.id, group: g.name, player: g.standings?.[0]?.player })).filter((w) => w.player);
+    // Beside a live board (3rd-place match) only the podium fits; the records return with the full screen.
+    const showRecords = !isSplit && (records.length > 0 || upset);
     return (
       // minmax(0, …): the nowrap names must not widen the column past a phone screen
-      <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-8 tv:h-full', (records.length > 0 || upset) && 'tv:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]')}>
+      <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-8 tv:h-full', showRecords && 'tv:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]')}>
         {pod ? (
           <div className="flex min-h-0 items-end justify-center gap-6 tv:h-full">
             {[{ place: 2, players: [pod.second] }, { place: 1, players: [pod.first] }, { place: 3, players: pod.third }].map(({ place, players }) => (
               <div key={place} className="flex h-full w-1/3 min-w-0 flex-col items-center justify-end gap-4">
                 {place === 1 && <Crown className="size-12 text-amber-400 tv:size-[5rem]" />}
                 {(players.length ? players : [null]).map((p, i) => (
-                  <span key={p?.id || i} className={cn('line-clamp-2 max-w-full text-center font-semibold tv:line-clamp-1', place === 1 ? 'text-2xl tv:text-[3.75rem]' : 'text-lg tv:text-[2.25rem]')}>
+                  <span key={p?.id || i} className={cn(
+                    'line-clamp-2 max-w-full text-center font-semibold',
+                    isSplit
+                      ? (place === 1 ? 'text-2xl tv:text-[2.25rem]' : 'text-lg tv:text-[1.625rem]')
+                      : cn('tv:line-clamp-1', place === 1 ? 'text-2xl tv:text-[3.75rem]' : 'text-lg tv:text-[2.25rem]')
+                  )}>
                     {p?.name || '—'}
                   </span>
                 ))}
@@ -664,7 +698,7 @@ export function TvDisplay() {
             ))}
           </div>
         )}
-        {(records.length > 0 || upset) && (
+        {showRecords && (
           <div className="flex min-h-0 flex-col justify-center gap-5">
             {records.length > 0 && (
               <Card className="gap-4 px-8 py-6">
@@ -777,7 +811,7 @@ export function TvDisplay() {
         )}
         {paused && !pinnedScene && <Pause className="size-6 shrink-0 text-muted-foreground tv:size-[2rem]" />}
         <div className={cn('flex shrink-0 items-center gap-1 transition-opacity focus-within:opacity-100 motion-reduce:transition-none', isAwake ? 'opacity-100' : 'opacity-0')}>
-          {!pinnedScene && scenes.length > 1 && (
+          {!pinnedScene && rotation.length > 1 && (
             <Button variant="ghost" size="icon-lg" onClick={() => setPaused((p) => !p)} title={paused ? t('tv.resume') : t('tv.pause')} aria-label={paused ? t('tv.resume') : t('tv.pause')}>
               {paused ? <Play className="size-5" /> : <Pause className="size-5" />}
             </Button>
@@ -789,45 +823,56 @@ export function TvDisplay() {
         <span className="font-display text-3xl font-semibold text-muted-foreground tv:text-[2.75rem]">{fmtClock(now)}</span>
       </header>
 
-      {/* Where the screen is in its cycle: a segment per scene, the shown one filling up. */}
-      {tournament && scenes.length > 1 && (
-        <div className="flex gap-3 px-4 pt-2 tv:px-0" aria-hidden="true">
-          {scenes.map((s) => {
-            const isActive = s === activeScene;
-            const isRunning = isActive && !pinnedScene && !paused && !moment;
-            return (
-              <div key={s} className="flex min-w-0 flex-1 flex-col gap-1.5">
-                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                  {isActive && (
-                    <div
-                      key={`${s}-${viewIndex}-${holdUntil}`}
-                      className="h-full origin-left rounded-full bg-primary motion-reduce:!animate-none"
-                      style={isRunning ? { animation: `tv-progress ${Math.max(rotateMs, holdUntil - Date.now())}ms linear forwards` } : undefined}
-                    />
-                  )}
-                </div>
-                <span className={cn('truncate text-base font-medium tv:text-[1.125rem]', isActive ? 'text-foreground' : 'text-muted-foreground')}>{sceneLabel[s]}</span>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      <main className="relative min-h-0 flex-1 p-4 tv:grid tv:grid-rows-[minmax(0,1fr)] tv:overflow-hidden tv:px-0 tv:py-5">
+      {/* Two fixed slots: the live boards (only while split) and the rotating scenes.
+          The `false` slot keeps the scene panel mounted when the split turns on or off. */}
+      <main className={cn(
+        'relative flex min-h-0 flex-1 flex-col gap-5 p-4 tv:grid tv:grid-rows-[minmax(0,1fr)] tv:overflow-hidden tv:px-0 tv:pb-5 tv:pt-2',
+        isSplit && 'tv:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'
+      )}>
         {!tournament && error && (
           <div className="tv:self-center"><EmptyState icon={Target} title={t('tv.loadError')} description={t('tv.loadErrorHint')} /></div>
         )}
         {!tournament && !error && <p className="py-8 text-center text-2xl text-muted-foreground tv:col-start-1 tv:row-start-1 tv:self-center">{t('common.loading')}</p>}
-        {tournament && scenes.map((s) => (
-          <div key={s} className={cn(SCENE_CLASS, s === 'standings' && 'tv:overflow-auto')} hidden={s !== activeScene}>
-            {s === 'welcome' && renderWelcome()}
-            {s === 'live' && renderLive()}
-            {s === 'standings' && renderStandings()}
-            {s === 'bracket' && renderBracket()}
-            {s === 'stats' && renderStats()}
-            {s === 'champion' && renderChampion()}
+        {isSplit && <div className="min-h-0 min-w-0">{renderLive()}</div>}
+        {tournament && (
+          <div className="flex min-h-0 min-w-0 flex-col gap-3">
+            {/* Where the panel is in its cycle: a segment per scene, the shown one filling up. */}
+            {rotation.length > 1 && (
+              <div className="flex gap-3" aria-hidden="true">
+                {rotation.map((s) => {
+                  const isActive = s === activeScene;
+                  const isRunning = isActive && !pinnedScene && !paused && !moment;
+                  return (
+                    <div key={s} className="flex min-w-0 flex-1 flex-col gap-1.5">
+                      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                        {isActive && (
+                          <div
+                            key={`${s}-${viewIndex}-${holdUntil}`}
+                            className="h-full origin-left rounded-full bg-primary motion-reduce:!animate-none"
+                            style={isRunning ? { animation: `tv-progress ${Math.max(rotateMs, holdUntil - Date.now())}ms linear forwards` } : undefined}
+                          />
+                        )}
+                      </div>
+                      <span className={cn('truncate text-base font-medium tv:text-[1.125rem]', isActive ? 'text-foreground' : 'text-muted-foreground')}>{sceneLabel[s]}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <div className="relative min-h-0 flex-1 tv:grid tv:grid-cols-[minmax(0,1fr)] tv:grid-rows-[minmax(0,1fr)]">
+              {rotation.map((s) => (
+                <div key={s} className={cn(SCENE_CLASS, s === 'standings' && 'tv:overflow-auto')} hidden={s !== activeScene}>
+                  {s === 'welcome' && renderWelcome()}
+                  {s === 'live' && renderLive()}
+                  {s === 'standings' && renderStandings()}
+                  {s === 'bracket' && renderBracket()}
+                  {s === 'stats' && renderStats()}
+                  {s === 'champion' && renderChampion()}
+                </div>
+              ))}
+            </div>
           </div>
-        ))}
+        )}
         {moment && renderMoment()}
       </main>
 
