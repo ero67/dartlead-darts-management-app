@@ -6,6 +6,8 @@
 //   playoffs  groups done (or knockout only), final not decided
 //   finished  final decided, tournament completed, or groups done without playoffs
 //
+// While matches are live, the boards stay on the left (splitScreen).
+//
 // `bracketRounds` are the merged rounds from mergeBracketRounds.
 
 const isThird = (m) => !!m?.isThirdPlaceMatch;
@@ -72,10 +74,26 @@ export function scenesFor(stage, has) {
     waiting: ['welcome'],
     groups: [has.live && 'live', has.standings && 'standings', has.stats && 'stats'],
     playoffs: [has.live && 'live', has.bracket ? 'bracket' : has.standings && 'standings', has.stats && 'stats'],
-    finished: ['champion', has.bracket ? 'bracket' : has.standings && 'standings', has.stats && 'stats']
+    // A 3rd-place match can still be on a board after the final.
+    finished: [has.live && 'live', 'champion', has.bracket ? 'bracket' : has.standings && 'standings', has.stats && 'stats']
   }[stage].filter(Boolean);
   return list.length ? list : ['welcome'];
 }
+
+// While boards are live they stay on the left and the other scenes rotate
+// beside them; `?view=live`, or nothing else to show, keeps them full width.
+export function splitScreen(scenes, pinned) {
+  const isSplit = scenes.includes('live') && pinned !== 'live' && scenes.some((s) => s !== 'live');
+  return { isSplit, rotation: isSplit ? scenes.filter((s) => s !== 'live') : scenes };
+}
+
+// Cells for n cards in a split-screen panel: one column up to two, then two columns.
+export const panelGrid = (n) => (n <= 2 ? { cols: 1, rows: Math.max(n, 1) } : { cols: 2, rows: Math.ceil(n / 2) });
+
+// Live card size in the split screen by board count (BOARD_SIZE keys in TvDisplay).
+// Two stacked boards get md: lg overflows the half-height card on a 1080p panel.
+// Three or four sit 2×2 in half-width cards: mdNarrow leaves the names room.
+export const splitTier = (n) => (n <= 1 ? 'xl' : n === 2 ? 'md' : n <= 4 ? 'mdNarrow' : n <= 6 ? 'sm' : 'xs');
 
 // The board a live match is on: the paired device's board, else the board
 // the match was assigned to. Never a bare "Board".
@@ -105,6 +123,21 @@ if (globalThis.process?.argv?.[1]?.endsWith('tvStage.js')) {
   console.assert(podium(tour({ groups: [...groups('completed'), ...groups('completed')] })) === null, 'several groups: no podium');
   console.assert(scenesFor('groups', { live: false, standings: true, stats: true }).join() === 'standings,stats', 'scenes without live');
   console.assert(scenesFor('finished', { bracket: true, stats: false }).join() === 'champion,bracket', 'finished scenes');
+  console.assert(scenesFor('finished', { live: true, bracket: true, stats: false }).join() === 'live,champion,bracket', 'finished keeps a live 3rd-place match');
+  const finishedLive = splitScreen(scenesFor('finished', { live: true, bracket: true }), null);
+  console.assert(finishedLive.isSplit && finishedLive.rotation.join() === 'champion,bracket', 'finished splits while live');
   console.assert(boardNumberOf({ live_board_number: null, assigned_board: 2 }) === 2, 'assigned board fallback');
+  const groupsLive = ['live', 'standings', 'stats'];
+  console.assert(splitScreen(groupsLive, null).isSplit && splitScreen(groupsLive, null).rotation.join() === 'standings,stats', 'split while live');
+  console.assert(splitScreen(groupsLive, 'bracket').isSplit, 'pinning a side scene keeps the split');
+  console.assert(!splitScreen(groupsLive, 'live').isSplit && splitScreen(groupsLive, 'live').rotation.join() === 'live,standings,stats', '?view=live stays full width');
+  console.assert(!splitScreen(['live'], null).isSplit && splitScreen(['live'], null).rotation.join() === 'live', 'boards alone: full width');
+  console.assert(!splitScreen(['standings', 'stats'], null).isSplit && splitScreen(['standings', 'stats'], null).rotation.join() === 'standings,stats', 'nothing live: today');
+  console.assert(panelGrid(1).cols === 1 && panelGrid(1).rows === 1, 'grid 1');
+  console.assert(panelGrid(2).cols === 1 && panelGrid(2).rows === 2, 'grid 2 stacks');
+  console.assert(panelGrid(4).cols === 2 && panelGrid(4).rows === 2, 'grid 4');
+  console.assert(panelGrid(5).cols === 2 && panelGrid(5).rows === 3, 'grid 5');
+  console.assert(panelGrid(8).cols === 2 && panelGrid(8).rows === 4, 'grid 8');
+  console.assert(['xl', 'md', 'mdNarrow', 'mdNarrow', 'sm', 'sm', 'xs', 'xs', 'xs'].every((tier, i) => splitTier(i + 1) === tier), 'tiers 1-9');
   console.log('tvStage self-check passed');
 }
