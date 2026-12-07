@@ -7,16 +7,17 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
-// Key sizes follow the room the screen has, not just its width: big on a
-// portrait tablet (roomy), medium on a landscape one, compact when short.
-// Phones get the 44px touch minimum so OK still fits under a two-player board.
+// Digit rows share the height left under the board (1fr rows), so they grow
+// as big as the screen allows; a fixed tall minimum would push OK below the
+// fold on a portrait tablet with a two-player board. The minimums are only
+// the touch floor: 44px on phones, compact when short.
 // shadow-xs gives white keys an edge on a white page; the press shrinks the key
 // a touch so a tap at the board is felt even where the colour step is small.
-const KEY = 'flex min-h-11 md:min-h-12 short:min-h-7 roomy:min-h-20 items-center justify-center rounded-lg border bg-card shadow-xs font-display font-semibold transition hover:bg-accent active:bg-accent motion-safe:active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40';
+const KEY = 'flex min-h-11 md:min-h-12 short:min-h-7 items-center justify-center rounded-lg border bg-card shadow-xs font-display font-semibold transition hover:bg-accent active:bg-accent motion-safe:active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40';
 const NUMBER_KEY = cn(KEY, 'text-2xl md:text-4xl roomy:text-5xl short:text-2xl');
 // Shorter than a digit row: the digits are tapped on most visits, a quick key on some.
 // A neutral surface one step off the digits; green stays for OK, the one key that commits.
-const QUICK_KEY = cn(NUMBER_KEY, 'bg-secondary text-secondary-foreground hover:bg-secondary/70 active:bg-secondary/70 roomy:min-h-16');
+const QUICK_KEY = cn(NUMBER_KEY, 'bg-secondary text-secondary-foreground hover:bg-secondary/70 active:bg-secondary/70 roomy:min-h-14');
 
 // Visit totals that come up all the time; one tap fills the readout. They get
 // their own band above the digits, never beside them: a quick key replaces
