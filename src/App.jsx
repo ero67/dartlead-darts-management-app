@@ -533,9 +533,11 @@ function AppContent() {
         tournament={currentTournament}
       />
 
-      <SidebarInset className="min-w-0">
       {/* Mobile header: the sidebar is a drawer below 1024px. The scoring
-          screen has its own header with a Back button and needs the height. */}
+          screen has its own header with a Back button and needs the height;
+          so does a practice game in play, which has no route of its own and
+          marks itself with data-scoring-screen instead. */}
+      <SidebarInset className="min-w-0 [&:has([data-scoring-screen])>header]:hidden">
       {!location.pathname.startsWith('/match/') && <MobileHeader />}
 
       <main className="flex min-w-0 flex-1 flex-col">
