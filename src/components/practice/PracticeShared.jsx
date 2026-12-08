@@ -319,12 +319,19 @@ export function PracticeHardestList({ title, items, unitLabel }) {
 // Shell for a game in progress, phone-first: back button, the title and meta
 // line, "finish session" on the right, then the board + keypad as children.
 // Follows the theme like the match screen does (no forced dark root).
-export function PracticePlay({ title, subtitle, onFinish, children }) {
+// `fit` holds it to the viewport like the match screen: no menu bar (App hides
+// it while a [data-scoring-screen] is shown), board beside the keypad on a
+// short landscape screen, and a `fill` keypad takes the rest so OK stays on
+// screen. Content that still can't fit scrolls inside instead of clipping OK.
+export function PracticePlay({ title, subtitle, onFinish, fit = false, children }) {
   const { t } = useLanguage();
   const navigate = useNavigate();
   return (
-    <div className="flex flex-1 flex-col bg-background text-foreground">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 p-2 sm:p-4">
+    <div
+      data-scoring-screen={fit || undefined}
+      className={cn('flex flex-1 flex-col bg-background text-foreground', fit && 'h-[calc(100dvh-var(--safe-area-inset-top,0px)-var(--safe-area-inset-bottom,0px))] flex-none overflow-y-auto')}
+    >
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-2 p-2 sm:p-4">
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon" className="size-11 shrink-0 text-muted-foreground" aria-label={t('practice.backToPractice')} onClick={() => navigate('/practice')}>
             <ArrowLeft />
@@ -337,7 +344,9 @@ export function PracticePlay({ title, subtitle, onFinish, children }) {
             <Flag /> {t('practice.finishSession')}
           </Button>
         </div>
-        {children}
+        {fit
+          ? <div className="flex flex-1 flex-col gap-2 short:landscape:grid short:landscape:grid-cols-[1fr_1.2fr]">{children}</div>
+          : children}
       </div>
     </div>
   );
@@ -442,7 +451,12 @@ export function PracticeStrip({ cells, round = false, label, className }) {
   );
 }
 
-// Wrapper that gives the keypad its card.
-export function PracticeKeypad({ children }) {
-  return <div className="flex flex-col overflow-hidden rounded-xl border">{children}</div>;
+// Wrapper that gives the keypad its card. `fill` lets it take the height left
+// under the board, as the match screen does, for pads built to stretch
+// (TurnTotalKeypad, DartKeypad) so a tablet gets tall keys; fixed-size pads
+// leave it off, or the card grows empty below them. Never shorter than its
+// keys at their minimum: a fixed-height PracticePlay then scrolls rather than
+// clipping OK.
+export function PracticeKeypad({ fill = false, children }) {
+  return <div className={`flex flex-col overflow-hidden rounded-xl border ${fill ? 'min-h-min flex-1' : ''}`}>{children}</div>;
 }

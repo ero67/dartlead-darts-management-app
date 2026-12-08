@@ -76,6 +76,11 @@
    chrome so the whole keypad fits without scrolling. */
 @custom-variant short (@media (max-height: 700px));
 
+/* Roomy viewports (tablets in portrait): wide and tall enough that the scoring
+   keypad can take really big keys. A landscape tablet (~800px tall) is wide
+   but not roomy, so its keys stay medium and the whole pad still fits. */
+@custom-variant roomy (@media (min-width: 768px) and (min-height: 900px));
+
 /* TV display (/tv): any landscape screen that isn't a phone gets the wall layout.
    TVs and scaled laptops report 960-1280 CSS px on a 1080p panel, so width
    breakpoints (xl = 1280) fell back to the stacked phone layout. The root font

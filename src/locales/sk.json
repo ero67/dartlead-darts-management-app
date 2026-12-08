@@ -213,7 +213,7 @@
     "player2": "Hráč 2",
     "undo": "Vrátiť",
     "turnTotalLabel": "Súčet 3 šípok",
-    "turnTotalInvalid": "Neplatný súčet (povolené: 0–180)",
+    "turnTotalInvalid": "Tento súčet sa tromi šípkami nedá hodiť (0–180)",
     "turnTotalKeypadHint": "Zadajte súčet 3 šípok a stlačte OK. Bez čísla = 0.",
     "turnTotalTypeHint": "Napíšte 0–180 a stlačte Enter. Prázdne = 0.",
     "clear": "Vymazať",

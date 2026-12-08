@@ -213,7 +213,7 @@
     "player2": "Player 2",
     "undo": "Undo",
     "turnTotalLabel": "3-dart total",
-    "turnTotalInvalid": "Invalid total (allowed: 0–180)",
+    "turnTotalInvalid": "Three darts can't score that total (0–180)",
     "turnTotalKeypadHint": "Enter the 3-dart total and press OK. Nothing entered = 0.",
     "turnTotalTypeHint": "Type 0–180 and press Enter. Empty = 0.",
     "clear": "Clear",
