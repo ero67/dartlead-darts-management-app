@@ -2288,6 +2288,7 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
             liveMatches={filteredLiveMatches}
             favoriteMatchIds={favoriteMatchIds}
             toggleFavoriteMatch={toggleFavoriteMatch}
+            finalOf={(id) => [...allGroupMatches, ...(tournament.playoffMatches || [])].find(m => m.id === id)?.result}
             t={t}
           />
         )}

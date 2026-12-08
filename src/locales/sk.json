@@ -160,7 +160,16 @@
     "firstTo": "Prvý do",
     "vs": "vs",
     "legWon": "Vyhral leg",
-    "bust": "Bust"
+    "bust": "Bust",
+    "avg": "priemer",
+    "legAvg": "leg",
+    "dartsCount": "šípky: {{count}}",
+    "now": "práve",
+    "throwing": "hádže…",
+    "legWonBy": "vyhral {{name}}",
+    "finished": "Ukončený",
+    "bestVisit": "Najvyšší náhod",
+    "openMatch": "Otvoriť štatistiku zápasu"
   },
   "match": {
     "backToTournament": "Späť na Turnaj",

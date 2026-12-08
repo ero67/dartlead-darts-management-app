@@ -160,7 +160,16 @@
     "firstTo": "First to",
     "vs": "vs",
     "legWon": "Leg won",
-    "bust": "Bust"
+    "bust": "Bust",
+    "avg": "avg",
+    "legAvg": "leg",
+    "dartsCount": "{{count}} darts",
+    "now": "now",
+    "throwing": "throwing…",
+    "legWonBy": "{{name}} won",
+    "finished": "Finished",
+    "bestVisit": "Best visit",
+    "openMatch": "Open match statistics"
   },
   "match": {
     "backToTournament": "Back to Tournament",

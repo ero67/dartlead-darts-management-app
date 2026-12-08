@@ -1,11 +1,13 @@
-import React from 'react';
-import { Activity, Check, Play, Star, Target } from 'lucide-react';
+import React, { useState } from 'react';
+import { Activity, BarChart3, Check, Play, Star, Target } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '../shared/EmptyState';
 import { CricketMarksTable } from '../cricket/CricketMarksTable';
+import { LiveMatchWindow } from '../match/LiveMatchWindow';
 import { isCricketGame } from '../../lib/cricket';
+import { liveStatsLine, liveX01Stats } from '../../utils/liveMatchStats';
 import { useLastVisits } from '@/hooks/useLastVisits';
 import { cn } from '@/lib/utils';
 
@@ -27,14 +29,18 @@ export function LastVisitChip({ visit, t, className }) {
   );
 }
 
-function LivePlayerRow({ name, legs, score, isActive, visit, t }) {
+function LivePlayerRow({ name, legs, score, isActive, visit, stats, t }) {
+  const line = liveStatsLine(stats, t);
   return (
     <div className={cn('flex items-center justify-between gap-3 rounded-lg px-3 py-2', isActive && 'bg-primary/10')}>
       <div className="flex min-w-0 items-center gap-2">
         {isActive && (
           <Play className="size-3.5 shrink-0 fill-current text-primary" aria-label={t('management.playerTurn')} />
         )}
-        <span className="truncate text-lg font-medium">{name}</span>
+        <div className="flex min-w-0 flex-col">
+          <span className="truncate text-lg font-medium">{name}</span>
+          {line && <span className="text-xs text-muted-foreground tabular-nums">{line}</span>}
+        </div>
       </div>
       <div className="flex shrink-0 items-center gap-3">
         <LastVisitChip visit={visit} t={t} className="text-xl" />
@@ -46,8 +52,11 @@ function LivePlayerRow({ name, legs, score, isActive, visit, t }) {
 }
 
 // `liveMatches` is already filtered to this tournament and sorted (favorites first).
-export function LiveMatchesTab({ liveMatches, favoriteMatchIds, toggleFavoriteMatch, t }) {
+// `finalOf(id)` gives a finished match's saved result, for the open window.
+export function LiveMatchesTab({ liveMatches, favoriteMatchIds, toggleFavoriteMatch, finalOf, t }) {
   const lastVisits = useLastVisits(liveMatches);
+  const [openMatchId, setOpenMatchId] = useState(null);
+  const openMatch = liveMatches.find((m) => m.id === openMatchId);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
@@ -66,8 +75,17 @@ export function LiveMatchesTab({ liveMatches, favoriteMatchIds, toggleFavoriteMa
         <div className="grid gap-4 md:grid-cols-2">
           {liveMatches.map(match => {
             const isFavorite = favoriteMatchIds.has(match.id);
+            const stats = liveX01Stats(match);
+            // Only trusted X01 rows open the live window (not Cricket, not older apps).
+            const open = stats ? () => setOpenMatchId(match.id) : undefined;
             return (
-              <Card key={match.id} className={cn('gap-3 bg-card p-4 text-foreground', isFavorite && 'border-amber-500/50')}>
+              <Card
+                key={match.id}
+                // The whole card is a mouse/touch target; keyboard and screen
+                // readers use the stats button next to the star.
+                className={cn('gap-3 bg-card p-4 text-foreground', isFavorite && 'border-amber-500/50', open && 'cursor-pointer transition-colors hover:bg-accent/40')}
+                onClick={open}
+              >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-3 font-mono text-xs text-muted-foreground tabular-nums">
                     {match.live_board_number ? (
@@ -79,6 +97,17 @@ export function LiveMatchesTab({ liveMatches, favoriteMatchIds, toggleFavoriteMa
                     <span>{t('management.firstTo')} {match.legs_to_win || 3}</span>
                   </div>
                   <div className="flex items-center gap-1">
+                    {open && (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={(e) => { e.stopPropagation(); open(); }}
+                        title={t('liveMatches.openMatch')}
+                        aria-label={`${t('liveMatches.openMatch')}: ${match.player1?.name || ''} – ${match.player2?.name || ''}`}
+                      >
+                        <BarChart3 />
+                      </Button>
+                    )}
                     <Badge variant="live">
                       <Activity />
                       {t('management.live')}
@@ -86,7 +115,7 @@ export function LiveMatchesTab({ liveMatches, favoriteMatchIds, toggleFavoriteMa
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      onClick={() => toggleFavoriteMatch(match.id)}
+                      onClick={(e) => { e.stopPropagation(); toggleFavoriteMatch(match.id); }}
                       title={t('management.toggleFavorite')}
                       aria-label={t('management.toggleFavorite')}
                       aria-pressed={isFavorite}
@@ -115,6 +144,7 @@ export function LiveMatchesTab({ liveMatches, favoriteMatchIds, toggleFavoriteMa
                       score={match.player1_current_score || 501}
                       isActive={match.current_player === 0}
                       visit={lastVisits[match.id]?.player === 0 ? lastVisits[match.id] : null}
+                      stats={stats?.players[0]}
                       t={t}
                     />
                     <LivePlayerRow
@@ -123,6 +153,7 @@ export function LiveMatchesTab({ liveMatches, favoriteMatchIds, toggleFavoriteMa
                       score={match.player2_current_score || 501}
                       isActive={match.current_player === 1}
                       visit={lastVisits[match.id]?.player === 1 ? lastVisits[match.id] : null}
+                      stats={stats?.players[1]}
                       t={t}
                     />
                   </div>
@@ -137,6 +168,10 @@ export function LiveMatchesTab({ liveMatches, favoriteMatchIds, toggleFavoriteMa
             );
           })}
         </div>
+      )}
+
+      {openMatchId && (
+        <LiveMatchWindow match={openMatch} label={openMatch?.group?.name} final={finalOf?.(openMatchId)} onClose={() => setOpenMatchId(null)} />
       )}
     </div>
   );

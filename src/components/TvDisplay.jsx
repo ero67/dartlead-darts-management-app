@@ -26,6 +26,8 @@ import { useTvMoments } from '@/hooks/useTvMoments';
 import { usePlayerHistories, usePlayerStrengths, strengthsOf } from '@/hooks/usePlayerStrengths';
 import { CricketBoard } from './cricket/CricketBoard';
 import { CricketMarksTable } from './cricket/CricketMarksTable';
+import { TvMatchPanel } from './match/TvMatchPanel';
+import { liveStatsLine, liveX01Stats } from '../utils/liveMatchStats';
 import { isCricketGame } from '../lib/cricket';
 import { x01Leaderboards } from '../utils/tournamentStats';
 import { PartnerStrip } from './shared/PartnerStrip';
@@ -82,14 +84,14 @@ const VAR_GRID = 'tv:grid-cols-[repeat(var(--cols),minmax(0,1fr))] tv:grid-rows-
 // Live board sizes by how many boards share the screen (TV only; phones get
 // the base sizes).
 const BOARD_SIZE = {
-  xl: { name: 'tv:text-[4rem]', score: 'tv:text-[13rem]', legs: 'tv:text-[3rem]', plate: 'tv:text-[3.5rem]', meta: 'tv:text-[1.75rem]', row: 'tv:gap-8 tv:px-6 tv:py-4', chip: 'tv:text-[4rem]', chance: 'tv:text-[1.5rem]' },
-  lg: { name: 'tv:text-[3rem]', score: 'tv:text-[9rem]', legs: 'tv:text-[2.25rem]', plate: 'tv:text-[3rem]', meta: 'tv:text-[1.5rem]', row: 'tv:gap-6 tv:px-5 tv:py-3', chip: 'tv:text-[3rem]', chance: 'tv:text-[1.375rem]' },
-  md: { name: 'tv:text-[2.25rem]', score: 'tv:text-[6.5rem]', legs: 'tv:text-[1.75rem]', plate: 'tv:text-[2.5rem]', meta: 'tv:text-[1.375rem]', row: 'tv:gap-5 tv:px-4 tv:py-2', chip: 'tv:text-[2.5rem]', chance: 'tv:text-[1.25rem]' },
+  xl: { name: 'tv:text-[4rem]', score: 'tv:text-[13rem]', legs: 'tv:text-[3rem]', plate: 'tv:text-[3.5rem]', meta: 'tv:text-[1.75rem]', row: 'tv:gap-8 tv:px-6 tv:py-4', chip: 'tv:text-[4rem]', chance: 'tv:text-[1.5rem]', sub: 'tv:text-[2rem]' },
+  lg: { name: 'tv:text-[3rem]', score: 'tv:text-[9rem]', legs: 'tv:text-[2.25rem]', plate: 'tv:text-[3rem]', meta: 'tv:text-[1.5rem]', row: 'tv:gap-6 tv:px-5 tv:py-3', chip: 'tv:text-[3rem]', chance: 'tv:text-[1.375rem]', sub: 'tv:text-[1.5rem]' },
+  md: { name: 'tv:text-[2.25rem]', score: 'tv:text-[6.5rem]', legs: 'tv:text-[1.75rem]', plate: 'tv:text-[2.5rem]', meta: 'tv:text-[1.375rem]', row: 'tv:gap-5 tv:px-4 tv:py-2', chip: 'tv:text-[2.5rem]', chance: 'tv:text-[1.25rem]', sub: 'tv:text-[1.25rem]' },
   // 3–4 boards 2×2 beside the rotating panel: md's height, smaller score and name so names fit the half-width card.
-  mdNarrow: { name: 'tv:text-[1.875rem]', score: 'tv:text-[5.5rem]', legs: 'tv:text-[1.5rem]', plate: 'tv:text-[2.25rem]', meta: 'tv:text-[1.25rem]', row: 'tv:gap-3 tv:px-3 tv:py-2', chip: 'tv:text-[1.875rem]', chance: 'tv:text-[1.125rem]' },
+  mdNarrow: { name: 'tv:text-[1.875rem]', score: 'tv:text-[5.5rem]', legs: 'tv:text-[1.5rem]', plate: 'tv:text-[2.25rem]', meta: 'tv:text-[1.25rem]', row: 'tv:gap-3 tv:px-3 tv:py-2', chip: 'tv:text-[1.875rem]', chance: 'tv:text-[1.125rem]', sub: 'tv:text-[1.125rem]' },
   // `card` applies only beside the rotating panel, where the cards are shorter.
-  sm: { name: 'tv:text-[1.75rem]', score: 'tv:text-[4.5rem]', legs: 'tv:text-[1.375rem]', plate: 'tv:text-[2rem]', meta: 'tv:text-[1.125rem]', row: 'tv:gap-4 tv:px-3 tv:py-1', chip: 'tv:text-[2rem]', chance: 'tv:text-[1.125rem]', card: 'tv:gap-1 tv:py-2' },
-  // 7+ boards beside the rotating panel: no win-chance bar, tighter card.
+  sm: { name: 'tv:text-[1.75rem]', score: 'tv:text-[4.5rem]', legs: 'tv:text-[1.375rem]', plate: 'tv:text-[2rem]', meta: 'tv:text-[1.125rem]', row: 'tv:gap-4 tv:px-3 tv:py-1', chip: 'tv:text-[2rem]', chance: 'tv:text-[1.125rem]', card: 'tv:gap-1 tv:py-2', sub: 'tv:text-[1rem]' },
+  // 7+ boards beside the rotating panel: no win-chance bar, no avg/darts line, tighter card.
   xs: { name: 'tv:text-[1.5rem]', score: 'tv:text-[3.5rem]', legs: 'tv:text-[1.125rem]', plate: 'tv:text-[1.75rem]', meta: 'tv:text-[1rem]', row: 'tv:gap-3 tv:px-2 tv:py-0', chip: 'tv:text-[1.5rem]', chance: 'tv:text-[1rem]', card: 'tv:gap-1 tv:py-2' }
 };
 
@@ -132,6 +134,8 @@ export function TvDisplay() {
   const [lastOkAt, setLastOkAt] = useState(0);
   const [viewIndex, setViewIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  // Match pinned beside the boards by clicking its board; stays until it ends or is closed.
+  const [focusMatchId, setFocusMatchId] = useState(null);
   const [holdUntil, setHoldUntil] = useState(0);
   const [now, setNow] = useState(new Date());
   const [bracketScale, setBracketScale] = useState(MAX_BRACKET_SCALE);
@@ -226,6 +230,11 @@ export function TvDisplay() {
   // ---- derived data -------------------------------------------------------
   const boards = useMemo(() => [...liveMatches].sort((a, b) => (boardNumberOf(a) || 999) - (boardNumberOf(b) || 999)), [liveMatches]);
   const lastVisits = useLastVisits(liveMatches);
+  // Gone from the live list = finished (or released): the panel closes.
+  const focusMatch = focusMatchId ? boards.find((m) => m.id === focusMatchId) || null : null;
+  useEffect(() => {
+    if (focusMatchId && !focusMatch) setFocusMatchId(null);
+  }, [focusMatchId, focusMatch]);
   const playoffRows = useMemo(() => (tournament?.playoffMatches || []), [tournament]);
 
   // Bracket entries with the match rows merged in and next-round slots only
@@ -262,7 +271,7 @@ export function TvDisplay() {
     () => scenesFor(stage, { live: boards.length > 0, standings: hasGroups, bracket: hasBracket, stats: hasStats }),
     [stage, boards.length, hasGroups, hasBracket, hasStats]
   );
-  const { isSplit, rotation } = useMemo(() => splitScreen(scenes, pinnedScene), [scenes, pinnedScene]);
+  const { isSplit, rotation } = useMemo(() => splitScreen(scenes, pinnedScene, !!focusMatch), [scenes, pinnedScene, focusMatch]);
   const activeScene = pinnedScene && rotation.includes(pinnedScene) ? pinnedScene : rotation[viewIndex % rotation.length];
 
   // Win chance, form and upsets are X01 numbers: none of them for Cricket.
@@ -275,15 +284,17 @@ export function TvDisplay() {
   const { current: moment, push: pushMoment } = useTvMoments(liveMatches, completedById);
 
   // One timer per shown scene: the next comes after rotateMs, or after the
-  // manual hold ran out. A takeover holds the rotation while it is up.
+  // manual hold ran out. A takeover or a pinned match holds the rotation.
   useEffect(() => {
-    if (pinnedScene || paused || moment || rotation.length < 2) return undefined;
+    if (pinnedScene || paused || moment || focusMatch || rotation.length < 2) return undefined;
     const delay = Math.max(rotateMs, holdUntil - Date.now());
     const timer = setTimeout(() => setViewIndex((i) => (i + 1) % rotation.length), delay);
     return () => clearTimeout(timer);
-  }, [pinnedScene, paused, moment, rotation.length, rotateMs, viewIndex, holdUntil]);
+  }, [pinnedScene, paused, moment, focusMatch, rotation.length, rotateMs, viewIndex, holdUntil]);
 
   const showScene = useCallback((index) => {
+    // A pinned match on a boards-only TV leaves nothing to rotate.
+    if (rotation.length === 0) return;
     setViewIndex((index + rotation.length) % rotation.length);
     setHoldUntil(Date.now() + MANUAL_HOLD_MS);
   }, [rotation.length]);
@@ -291,8 +302,10 @@ export function TvDisplay() {
   useEffect(() => {
     const onKey = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === 'ArrowRight') showScene(viewIndex + 1);
-      else if (e.key === 'ArrowLeft') showScene(viewIndex - 1);
+      // Esc and the arrows put a pinned match away; the arrows then step as usual.
+      if (e.key === 'Escape') setFocusMatchId(null);
+      else if (e.key === 'ArrowRight') { setFocusMatchId(null); showScene(viewIndex + 1); }
+      else if (e.key === 'ArrowLeft') { setFocusMatchId(null); showScene(viewIndex - 1); }
       else if (e.key === ' ') { e.preventDefault(); setPaused((p) => !p); }
       else if (e.key.toLowerCase() === 'f') toggleFullscreen();
     };
@@ -460,21 +473,28 @@ export function TvDisplay() {
   const tier = isSplit ? splitTier(boards.length) : boards.length <= 1 ? 'xl' : boards.length === 2 ? 'lg' : boards.length <= 4 ? 'md' : 'sm';
   const S = BOARD_SIZE[tier];
 
-  const renderPlayerRow = (name, legs, score, isThrowing, visit) => (
+  const renderPlayerRow = (name, legs, score, isThrowing, visit, stats) => {
+    // Secondary to the score: dropped on the compact 7–8 board cards.
+    const line = tier === 'xs' ? null : liveStatsLine(stats, t);
+    return (
     <div className={cn(
       // The rail marks who is throwing; the tint carries it from across the room.
       'grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-4 rounded-lg border-l-[0.375rem] border-transparent px-3 py-1',
       S.row,
       isThrowing && 'border-primary bg-primary/10'
     )}>
-      <span className="flex min-w-0 items-center gap-4">
-        <span className={cn('truncate text-xl font-semibold', S.name)}>{name}</span>
-        <LastVisitChip visit={visit} t={t} className={cn('text-2xl', S.chip)} />
+      <span className="flex min-w-0 flex-col">
+        <span className="flex min-w-0 items-center gap-4">
+          <span className={cn('truncate text-xl font-semibold', S.name)}>{name}</span>
+          <LastVisitChip visit={visit} t={t} className={cn('text-2xl', S.chip)} />
+        </span>
+        {line && <span className={cn('truncate text-sm text-muted-foreground tabular-nums', S.sub)}>{line}</span>}
       </span>
       <span className={cn('min-w-[2em] rounded-full bg-muted px-[0.5em] py-[0.1em] text-center font-display text-lg font-semibold text-muted-foreground', S.legs)}>{legs}</span>
       <span className={cn('min-w-[3ch] text-right font-display text-5xl font-semibold leading-none tabular-nums', S.score)}>{score}</span>
     </div>
-  );
+    );
+  };
 
   // Mirrored bar: left share in primary, right in amber, same as head-to-head.
   const renderWinChance = (p) => (p === null || p === undefined ? null : (
@@ -552,12 +572,18 @@ export function TvDisplay() {
           );
         }
         const turn = m.current_player;
+        const stats = liveX01Stats(m);
         return (
-          <Card key={m.id} className={cn('min-h-0 justify-center gap-3 overflow-hidden py-4', isSplit && S.card)}>
+          <Card
+            key={m.id}
+            className={cn('min-h-0 justify-center gap-3 overflow-hidden py-4', isSplit && S.card, stats && 'cursor-pointer', m.id === focusMatchId && 'ring-[0.25rem] ring-primary')}
+            // Pointer only: the TV's keys (space pauses) stay as they are. A second click unpins.
+            onClick={stats ? () => setFocusMatchId((cur) => (cur === m.id ? null : m.id)) : undefined}
+          >
             {renderBoardHeader(m)}
             <div className="flex flex-col gap-1 px-2">
-              {renderPlayerRow(p1, m.player1_legs ?? 0, m.player1_current_score ?? m.starting_score ?? 501, turn === 0, lastVisits[m.id]?.player === 0 ? lastVisits[m.id] : null)}
-              {renderPlayerRow(p2, m.player2_legs ?? 0, m.player2_current_score ?? m.starting_score ?? 501, turn === 1, lastVisits[m.id]?.player === 1 ? lastVisits[m.id] : null)}
+              {renderPlayerRow(p1, m.player1_legs ?? 0, m.player1_current_score ?? m.starting_score ?? 501, turn === 0, lastVisits[m.id]?.player === 0 ? lastVisits[m.id] : null, stats?.players[0])}
+              {renderPlayerRow(p2, m.player2_legs ?? 0, m.player2_current_score ?? m.starting_score ?? 501, turn === 1, lastVisits[m.id]?.player === 1 ? lastVisits[m.id] : null, stats?.players[1])}
             </div>
             {tier !== 'xs' && renderWinChance(chanceFor(m))}
           </Card>
@@ -837,7 +863,7 @@ export function TvDisplay() {
         {tournament && (
           <div className="flex min-h-0 min-w-0 flex-col gap-3">
             {/* Where the panel is in its cycle: a segment per scene, the shown one filling up. */}
-            {rotation.length > 1 && (
+            {!focusMatch && rotation.length > 1 && (
               <div className="flex gap-3" aria-hidden="true">
                 {rotation.map((s) => {
                   const isActive = s === activeScene;
@@ -859,7 +885,9 @@ export function TvDisplay() {
                 })}
               </div>
             )}
-            <div className="relative min-h-0 flex-1 tv:grid tv:grid-cols-[minmax(0,1fr)] tv:grid-rows-[minmax(0,1fr)]">
+            {focusMatch && <TvMatchPanel match={focusMatch} label={matchLabels.get(focusMatch.id)} onClose={() => setFocusMatchId(null)} />}
+            {/* Kept mounted under a pinned match so scroll positions survive. */}
+            <div className="relative min-h-0 flex-1 tv:grid tv:grid-cols-[minmax(0,1fr)] tv:grid-rows-[minmax(0,1fr)]" hidden={!!focusMatch}>
               {rotation.map((s) => (
                 <div key={s} className={cn(SCENE_CLASS, s === 'standings' && 'tv:overflow-auto')} hidden={s !== activeScene}>
                   {s === 'welcome' && renderWelcome()}
