@@ -1,9 +1,10 @@
 import React from 'react';
-import { Trophy, Plus, Link, Unlink, Check, X, CopyPlus, Crown, Medal } from 'lucide-react';
+import { Trophy, Plus, Link, Unlink, Check, X, CopyPlus, Crown, Medal, Ellipsis } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { StatusBadge } from '../shared/StatusBadge';
 import { FinalsNightBadge } from '../shared/FinalsNightBadge';
 import { isFinalsFormat } from '../../utils/leagueFinals';
@@ -21,7 +22,7 @@ export function TournamentsTab({
   league, isManager, onCreateTournament, onSelectTournament,
   isLinkingTournament, loadingUnlinked, unlinkedTournaments, selectedTournamentToLink,
   linkPlayers, linkPlayerMap, setLinkPlayerMap, isLinkMapComplete, isLinking,
-  onOpenLink, onCloseLink, onSelectTournamentToLink, onLinkTournament, onUnlinkTournament,
+  onOpenLink, onCloseLink, onSelectTournamentToLink, onLinkTournament, onUnlinkTournament, onSetLeagueFinal,
 }) {
   const { t, language } = useLanguage();
   const members = (league.members || []).map(m => m.player).filter(Boolean);
@@ -30,6 +31,8 @@ export function TournamentsTab({
   const upcomingIds = new Set(upcomingRounds(rounds).map(r => r.id));
   // Closing tournaments this season already has (one of each kind at most)
   const currentFinals = new Set(rounds.filter(r => r.league_final && !r.season_id).map(r => r.league_final));
+  // "Next round" copies the newest normal round, never a Finals.
+  const lastNormalRound = rounds.find(r => !r.league_final);
   const seasons = league.seasons || [];
   // Rounds grouped under their season, current first; no headings before a season has ended.
   const seasonGroups = [
@@ -49,8 +52,8 @@ export function TournamentsTab({
         <Link />
         {t('leagues.addExistingTournament')}
       </Button>
-      {onCreateTournament && rounds.length > 0 && (
-        <Button variant="outline" onClick={() => onCreateTournament(league, rounds[0].id)}>
+      {onCreateTournament && lastNormalRound && (
+        <Button variant="outline" onClick={() => onCreateTournament(league, lastNormalRound.id)}>
           <CopyPlus />
           {t('tournaments.nextRound')}
         </Button>
@@ -76,7 +79,11 @@ export function TournamentsTab({
   const renderRounds = (groupRounds) => (
     <ol className="flex flex-col">
       {upcomingFirst(groupRounds).map((tournament, index) => {
-        const roundNumber = groupRounds.length - groupRounds.indexOf(tournament);
+        // Normal rounds are numbered; a Finals shows F / B and its name instead.
+        const normalRounds = groupRounds.filter(r => !r.league_final);
+        const roundNumber = tournament.league_final
+          ? (tournament.league_final === 'main' ? 'F' : 'B')
+          : normalRounds.length - normalRounds.indexOf(tournament);
         const isUpcoming = upcomingIds.has(tournament.id);
         const isDone = tournament.status === 'completed';
         const isRunning = isTournamentRunning(tournament.status);
@@ -106,7 +113,9 @@ export function TournamentsTab({
               >
                 <div className="flex min-w-0 flex-[1_1_15rem] flex-col">
                   <span className="text-xs text-muted-foreground">
-                    {t('leagues.roundNumber', { number: roundNumber })}
+                    {tournament.league_final
+                      ? t(tournament.league_final === 'main' ? 'leagues.finalsNight' : 'leagues.bFinal')
+                      : t('leagues.roundNumber', { number: roundNumber })}
                     {isUpcoming ? ` · ${t('schedule.upcoming')}` : !tournament.startsAt && ` · ${new Date(tournament.created_at).toLocaleDateString(language === 'sk' ? 'sk-SK' : 'en-GB')}`}
                   </span>
                   <span className="truncate text-base font-semibold">{tournament.name}</span>
@@ -118,6 +127,26 @@ export function TournamentsTab({
                   <Button variant={isRunning ? 'default' : 'outline'} size="sm" onClick={() => onSelectTournament && onSelectTournament(tournament)}>
                     {ctaLabel(tournament.status)}
                   </Button>
+                  {isManager && onSetLeagueFinal && !tournament.season_id && (isFinalsFormat(league) || tournament.league_final) && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon-sm" className="text-muted-foreground" title={t('leagues.roundKind')} aria-label={t('leagues.roundKind')}>
+                          <Ellipsis />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>{t('leagues.roundKind')}</DropdownMenuLabel>
+                        <DropdownMenuRadioGroup
+                          value={tournament.league_final || 'normal'}
+                          onValueChange={(value) => onSetLeagueFinal(tournament, value === 'normal' ? null : value)}
+                        >
+                          <DropdownMenuRadioItem value="normal">{t('leagues.normalRound')}</DropdownMenuRadioItem>
+                          <DropdownMenuRadioItem value="main" disabled={currentFinals.has('main') && tournament.league_final !== 'main'}>{t('leagues.finalsNight')}</DropdownMenuRadioItem>
+                          <DropdownMenuRadioItem value="b" disabled={currentFinals.has('b') && tournament.league_final !== 'b'}>{t('leagues.bFinal')}</DropdownMenuRadioItem>
+                        </DropdownMenuRadioGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
                   {isManager && (
                     <Button
                       variant="ghost"

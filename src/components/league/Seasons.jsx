@@ -88,6 +88,10 @@ export function EndSeasonDialog({ league, onEnded }) {
           {isFinalsFormat(league) && !league.finalsResults?.main?.length && (
             <p className="text-sm text-muted-foreground">{t('leagues.endSeasonNoFinals')}</p>
           )}
+          {/* Unplayed Finals end with the season (end_league_season), so the next season can have its own. */}
+          {(league.tournaments || []).some(tour => tour.league_final && !tour.season_id && tour.status !== 'completed') && (
+            <p className="text-sm text-amber-600 dark:text-amber-400">{t('leagues.endSeasonUnplayedFinals')}</p>
+          )}
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <Label htmlFor="ended-season-name">{t('leagues.endedSeasonName')}</Label>

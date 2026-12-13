@@ -438,6 +438,11 @@ function AppContent() {
       navigate(`/tournament/${tournamentData.id}`);
     } catch (error) {
       console.error('Error creating tournament:', error);
+      // One Finals of each kind per season (unique index): nothing was saved, stay on the form.
+      if (tournamentData.leagueFinal && error?.code === '23505') {
+        toast.error(t('leagues.finalsAlreadyExists'));
+        return;
+      }
       // Still proceed to management view even if Supabase fails
       navigate(`/tournament/${tournamentData.id}`);
     }

@@ -976,6 +976,14 @@ export const leagueService = {
     if (!data?.success) throw new Error(`refresh_league_leaderboard failed: ${data?.error || 'unknown'}`);
   },
 
+  // Mark a current-season round as the Finals Night ('main'), B Final ('b') or a
+  // normal round (null). Throws with .code = the RPC's error (e.g. 'already_exists').
+  async setLeagueFinal(tournamentId, kind) {
+    const { data, error } = await supabase.rpc('set_league_final', { t_id: tournamentId, kind });
+    if (error) throw error;
+    if (!data?.success) throw Object.assign(new Error(`set_league_final: ${data?.error}`), { code: data?.error });
+  },
+
   // Full leaderboard update: recalculate all results and update cache
   async updateLeaderboard(leagueId) {
     try {

@@ -81,10 +81,17 @@ export function SettingsTab({
   const [format, setFormat] = React.useState(savedFormat);
   const savedQualifiers = finalsQualifierCount(league);
   const [qualifiers, setQualifiers] = React.useState(savedQualifiers);
+  const savedCounts = Boolean(league.scoringRules?.finalsCountInTable);
+  const [finalsCount, setFinalsCount] = React.useState(savedCounts);
   useEffect(() => {
     setFormat(savedFormat);
     setQualifiers(savedQualifiers);
-  }, [savedFormat, savedQualifiers]);
+    setFinalsCount(savedCounts);
+  }, [savedFormat, savedQualifiers, savedCounts]);
+  // This season already has a Finals: switching to "table decides" doesn't remove it.
+  const hasCurrentFinals = (league.tournaments || []).some(tour => tour.league_final && !tour.season_id);
+  const isFormatUnchanged = format === savedFormat
+    && (format === 'table' || (Number(qualifiers) === savedQualifiers && finalsCount === savedCounts));
   const logoInputRef = React.useRef(null);
   const [searchParams] = useSearchParams();
   const initialSection = searchParams.get('section');
@@ -282,11 +289,28 @@ export function SettingsTab({
               />
             </div>
           )}
+          {format === 'finals' && (
+            <Label htmlFor="finals-count-in-table" className="flex cursor-pointer items-start gap-3 font-normal">
+              <Switch id="finals-count-in-table" checked={finalsCount} onCheckedChange={setFinalsCount} className="mt-0.5" />
+              <span className="flex flex-col gap-1">
+                <span className="font-medium">{t('leagues.finalsCountInTable')}</span>
+                <span className="text-muted-foreground">{t('leagues.finalsCountInTableHint')}</span>
+              </span>
+            </Label>
+          )}
+          {format === 'table' && hasCurrentFinals && (
+            <p className="text-sm text-amber-600 dark:text-amber-400">{t('leagues.formatTableHasFinals')}</p>
+          )}
         </CardContent>
         <CardFooter>
           <Button
-            onClick={() => onSaveScoringRules({ format, finalsQualifiers: finalsQualifierCount({ scoringRules: { finalsQualifiers: qualifiers } }) })}
-            disabled={format === savedFormat && (format === 'table' || Number(qualifiers) === savedQualifiers)}
+            onClick={() => onSaveScoringRules({
+              format,
+              finalsQualifiers: finalsQualifierCount({ scoringRules: { finalsQualifiers: qualifiers } }),
+              // Back to "table decides": Finals no longer count in the table either.
+              finalsCountInTable: format === 'finals' && finalsCount,
+            })}
+            disabled={isFormatUnchanged}
           >
             <Save />
             {t('common.save')}

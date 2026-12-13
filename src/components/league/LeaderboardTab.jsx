@@ -13,7 +13,7 @@ import { PlayerLink } from './PlayerLink';
 import { EndSeasonDialog, PastSeasons } from './Seasons';
 import { leagueService } from '../../services/leagueService';
 import { currentSeasonName } from '../../utils/leagueSeason';
-import { finalsQualifierCount, isFinalsFormat } from '../../utils/leagueFinals';
+import { finalsQualifierCount, isFinalsFormat, pickFinalsPlayers } from '../../utils/leagueFinals';
 import { compareLeagueRows, leagueTiebreakers } from '../../utils/leagueOrder';
 import { cn } from '@/lib/utils';
 
@@ -29,6 +29,8 @@ export function LeaderboardTab({ league, isManager, isRecalculating, onRecalcula
   const leaderboard = [...(league.leaderboard || [])].sort((a, b) => compareLeagueRows(a, b, tiebreakers));
   const isFinals = isFinalsFormat(league);
   const qualifiers = finalsQualifierCount(league);
+  // The line goes under the last player the Finals prefill would pick (it skips inactive members).
+  const lastQualifierId = isFinals ? pickFinalsPlayers(leaderboard, league.members, qualifiers).at(-1)?.id : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -97,7 +99,7 @@ export function LeaderboardTab({ league, isManager, isRecalculating, onRecalcula
                 return (
                   <TableRow
                     key={entry.player?.id || index}
-                    className={cn('group', isFinals && rank === qualifiers && rank < leaderboard.length && 'border-b-2 border-b-amber-500/60')}
+                    className={cn('group', lastQualifierId && entry.player?.id === lastQualifierId && rank < leaderboard.length && 'border-b-2 border-b-amber-500/60')}
                   >
                     <TableCell className={cn(PINNED, 'left-0 min-w-12 font-display text-lg font-semibold', rank <= 3 ? 'text-primary' : 'text-muted-foreground')}>
                       {rank}
