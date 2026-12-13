@@ -131,6 +131,7 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
   const [matchToConfirm, setMatchToConfirm] = useState(null); // Match waiting for start confirmation
   const [selectedQualifierIds, setSelectedQualifierIds] = useState([]);
   const [qualifiersTouched, setQualifiersTouched] = useState(false);
+  const [manualSeedOrder, setManualSeedOrder] = useState(null);
   
   // Deduplicate groups - ensure each group appears only once
   const uniqueGroups = useMemo(() => {
@@ -1333,7 +1334,12 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
   const defaultQualifyingPlayers = getQualifyingPlayers(tournament);
   const defaultQualifierIds = defaultQualifyingPlayers.map(player => player.id);
   const defaultQualifierIdSet = new Set(defaultQualifierIds);
-  const rankedPlayersForSeeding = getRankedPlayersForSeeding();
+  const isPlayoffOnly = tournament?.tournamentType === 'playoff_only';
+  // A manager's own seed order (playoff only), until the playoffs start.
+  // shortcut: kept in memory, a reload resets it to the table order; persist it if managers set it up ahead.
+  const rankedPlayersForSeeding = isPlayoffOnly && manualSeedOrder
+    ? sortBySeedOrder(getRankedPlayersForSeeding(), manualSeedOrder)
+    : getRankedPlayersForSeeding();
   const activeQualifierIds = qualifiersTouched ? selectedQualifierIds : defaultQualifierIds;
   const activeQualifierIdSet = new Set(activeQualifierIds);
   const allTournamentPlayers = tournament?.players?.length
@@ -1352,7 +1358,24 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
     return [...rankedSelected, ...fallbackPlayers];
   })();
 
-  const activeQualifyingPlayers = qualifiersTouched ? manualSelectedPlayers : defaultQualifyingPlayers;
+  // Playoff only: the chosen players in seed order (seed 1 first).
+  const activeQualifyingPlayers = isPlayoffOnly
+    ? rankedPlayersForSeeding.filter(player => activeQualifierIdSet.has(player.id))
+    : (qualifiersTouched ? manualSelectedPlayers : defaultQualifyingPlayers);
+
+  // Swap a seed with its neighbour among the chosen players.
+  const moveSeed = (playerId, delta) => {
+    const seeds = activeQualifyingPlayers.map(player => player.id);
+    const other = seeds[seeds.indexOf(playerId) + delta];
+    if (!other) return;
+    setManualSeedOrder(rankedPlayersForSeeding.map(player => (
+      player.id === playerId ? other : player.id === other ? playerId : player.id
+    )));
+  };
+  // The first round the Start button would build, for the live preview.
+  const firstRoundPreview = isPlayoffOnly && activeQualifyingPlayers.length > 1
+    ? populatePlayoffBracket(activeQualifyingPlayers, [])[0]?.matches || []
+    : [];
 
   useEffect(() => {
     if (qualifiersTouched) return;
@@ -2017,7 +2040,6 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
     setMatchStatistics, handleAdminResetMatch, handleAdminCorrectMatch, handleStartMatchRequest, onMatchStart, handleAssignBoard
   };
 
-  const isPlayoffOnly = tournament.tournamentType === 'playoff_only';
   const showPlayoffsNudge = canManage && !isPlayoffOnly && activeTab !== 'playoffs'
     && isTournamentRunning(tournament.status) && tournament.playoffSettings?.enabled
     && tournament.groups?.some(g => g.matches?.length) && isGroupStageComplete()
@@ -2279,6 +2301,10 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
             toggleQualifierSelection={toggleQualifierSelection}
             resetQualifierSelection={resetQualifierSelection}
             qualifiersTouched={qualifiersTouched}
+            moveSeed={moveSeed}
+            resetSeedOrder={() => setManualSeedOrder(null)}
+            isSeedOrderManual={Boolean(manualSeedOrder)}
+            firstRoundPreview={firstRoundPreview}
             startPlayoffs={startPlayoffs}
             card={card}
             t={t}
