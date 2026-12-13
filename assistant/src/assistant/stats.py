@@ -311,17 +311,34 @@ def get_head_to_head(player_id: str, opponent_id: str | None = None) -> dict:
             "opponents": sorted(records.values(), key=lambda r: (r["matches"], r["wins"]), reverse=True)}
 
 
+# Same keys as src/utils/leagueOrder.js: each "higher is better", a missing placement last.
+_TIEBREAK = {
+    "appearances": lambda r: r["tournaments_played"] or 0,
+    "legDifference": lambda r: (r["legs_won"] or 0) - (r["legs_lost"] or 0),
+    "legsWon": lambda r: r["legs_won"] or 0,
+    "bestPlacement": lambda r: -(r["best_placement"] if r["best_placement"] is not None else float("inf")),
+    "avgPlacement": lambda r: -(float(r["avg_placement"]) if r["avg_placement"] is not None else float("inf")),
+}
+
+
+def league_order_key(row: dict, scoring_rules: dict | None) -> tuple:
+    """Sort key (use reverse=True): points, then the league's tiebreakers (default leg difference, legs won)."""
+    keys = (scoring_rules or {}).get("tiebreakers")
+    keys = [k for k in keys if k in _TIEBREAK] if isinstance(keys, list) else ["legDifference", "legsWon"]
+    return (row["total_points"] or 0, *(_TIEBREAK[k](row) for k in keys))
+
+
 def get_league_standings(league_id: str) -> dict:
-    """The current season's league table, sorted like the app: points, then leg difference, then legs won."""
-    league = db().table("leagues").select("name, season_name, season_started_at").eq("id", league_id).single().execute().data
+    """The current season's league table, sorted like the app: points, then the league's tiebreakers, then name."""
+    league = db().table("leagues").select("name, season_name, season_started_at, scoring_rules").eq("id", league_id).single().execute().data
     # Unnamed seasons are "Season 2026/27" from their start; one starting before July is last year's (leagueSeason.js).
     start = date.fromisoformat(league["season_started_at"][:10]) if league["season_started_at"] else date.today()
     year = start.year if start.month >= 7 else start.year - 1
     rows = (db().table("league_leaderboard")
             .select("total_points, tournaments_played, best_placement, avg_placement, legs_won, legs_lost, player:players(name)")
             .eq("league_id", league_id).execute().data)
-    rows.sort(key=lambda r: (r["total_points"] or 0, (r["legs_won"] or 0) - (r["legs_lost"] or 0), r["legs_won"] or 0),
-              reverse=True)
+    rows.sort(key=lambda r: r["player"]["name"])  # sorts are stable: the name decides the rest
+    rows.sort(key=lambda r: league_order_key(r, league.get("scoring_rules")), reverse=True)
     return {
         "league": league["name"],
         "season": league["season_name"] or f"Season {year}/{(year + 1) % 100:02d}",
