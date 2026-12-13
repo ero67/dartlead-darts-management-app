@@ -149,7 +149,7 @@ export const leagueService = {
       // Get tournaments
       const { data: tournaments, error: tournamentsError } = await supabase
         .from('tournaments')
-        .select('id, name, status, created_at, updated_at, season_id, starts_at, venue')
+        .select('id, name, status, created_at, updated_at, season_id, starts_at, venue, league_final')
         .eq('league_id', leagueId)
         .eq('deleted', false)
         .order('created_at', { ascending: false });
@@ -161,7 +161,7 @@ export const leagueService = {
       // Ended seasons with their frozen final tables, newest first
       const { data: seasons, error: seasonsError } = await supabase
         .from('league_seasons')
-        .select('id, name, started_at, ended_at, standings')
+        .select('id, name, started_at, ended_at, standings, podium, b_podium')
         .eq('league_id', leagueId)
         .order('ended_at', { ascending: false });
 
@@ -172,12 +172,29 @@ export const leagueService = {
       // Get leaderboard
       const leaderboard = await this.getLeaderboard(leagueId);
 
+      // Placements of this season's completed Finals (main / B); they decide the podium.
+      const doneFinals = (tournaments || []).filter(tour => tour.league_final && !tour.season_id && tour.status === 'completed');
+      const finalsResults = { main: [], b: [] };
+      if (doneFinals.length > 0) {
+        const { data: finalRows, error: finalsError } = await supabase
+          .from('league_tournament_results')
+          .select('tournament_id, placement, player:players(id, name)')
+          .in('tournament_id', doneFinals.map(tour => tour.id))
+          .order('placement');
+        if (finalsError) console.error('Error fetching league finals results:', finalsError);
+        (finalRows || []).forEach(row => {
+          const kind = doneFinals.find(tour => tour.id === row.tournament_id).league_final;
+          finalsResults[kind]?.push({ placement: row.placement, player: row.player });
+        });
+      }
+
       return {
         ...this.transformLeague(league),
         members,
         tournaments: (tournaments || []).map(tour => ({ ...tour, startsAt: tour.starts_at })),
         seasons: seasons || [],
-        leaderboard
+        leaderboard,
+        finalsResults
       };
     } catch (error) {
       console.error('Error fetching league:', error);

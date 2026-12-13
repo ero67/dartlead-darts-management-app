@@ -49,6 +49,8 @@ import { cn } from '@/lib/utils';
 import { isCricketGame } from '@/lib/cricket';
 import { toast } from 'sonner';
 import { confirmDialog } from '../lib/confirmDialog';
+import { sortBySeedOrder } from '../utils/leagueFinals';
+import { FinalsNightBand } from './shared/FinalsNightBadge';
 
   // Generate unique ID for playoff matches (using crypto.randomUUID for proper UUIDs)
   const generateId = () => {
@@ -1275,7 +1277,8 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
 
     if (tournament.tournamentType === 'playoff_only') {
       const players = tournament.players || [];
-      return [...players].sort((a, b) => a.name.localeCompare(b.name));
+      // League Finals carry the league-rank seed order; others stay alphabetical.
+      return sortBySeedOrder(players, tournament.playoffSettings?.seedOrder);
     }
 
     if (!tournament.groups) return [];
@@ -2059,6 +2062,7 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
         <TournamentCrumbs tournament={tournament} onBack={onBack} backLabel={t('common.backToDashboard')} />
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-1">
+            <FinalsNightBand kind={tournament.leagueFinal} className="mb-2" />
             <div className="flex flex-wrap items-center gap-2">
               <LeagueLogo src={tournament.leagueLogoUrl} className="size-8" />
               <h1 className="text-2xl font-semibold tracking-tight">{tournament.name}</h1>

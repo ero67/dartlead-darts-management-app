@@ -478,6 +478,10 @@ export function TournamentSummary({ tournament }) {
           <CardHeader className="flex items-center gap-4">
             {tournament.leagueLogoUrl ? (
               <LeagueLogo src={tournament.leagueLogoUrl} className="size-12" />
+            ) : tournament.leagueFinal === 'main' ? (
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500">
+                <Crown className="size-6" />
+              </div>
             ) : (
               <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <Trophy className="size-6" />
@@ -486,7 +490,9 @@ export function TournamentSummary({ tournament }) {
             <div className="flex min-w-0 flex-col gap-1">
               <span className="truncate text-xs font-medium uppercase tracking-wider text-muted-foreground">{tournament.name}</span>
               <h2 className="text-2xl font-semibold tracking-tight">
-                {podium.length > 0
+                {podium.length > 0 && tournament.leagueFinal
+                  ? t(tournament.leagueFinal === 'main' ? 'leagues.finalsChampionTitle' : 'leagues.bFinalChampionTitle')
+                  : podium.length > 0
                   ? (t('summary.finalStandings') || 'Final Standings')
                   : tournament.status === 'completed'
                     ? (t('summary.tournamentCompleted') || 'Tournament Completed')

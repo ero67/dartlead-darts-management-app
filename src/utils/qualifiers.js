@@ -2,16 +2,18 @@
 // management screen (standings, bracket seeding), the TV wall and the
 // standings image so every view marks the same players.
 import { sortStandings, DEFAULT_STANDINGS_CRITERIA } from './standings.js';
+import { sortBySeedOrder } from './leagueFinals.js';
 
 const ALL_PLAYERS = 9999; // "All" in the players-per-group select
 
 export function getQualifyingPlayers(tournament) {
   if (!tournament) return [];
 
-  // For playoff-only tournaments, all registered players qualify, sorted by name
+  // For playoff-only tournaments, all registered players qualify
   if (tournament.tournamentType === 'playoff_only') {
     const players = tournament.players || [];
-    return [...players].sort((a, b) => a.name.localeCompare(b.name));
+    // League Finals carry the league-rank seed order; others stay alphabetical.
+    return sortBySeedOrder(players, tournament.playoffSettings?.seedOrder);
   }
 
   if (!tournament.groups) return [];

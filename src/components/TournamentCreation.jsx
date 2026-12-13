@@ -22,6 +22,10 @@ import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { tournamentService } from '../services/tournamentService';
 import { buildClonePrefill } from '../utils/cloneTournament';
+import { mergeBracketRounds } from '../utils/bracketView';
+import { currentSeasonName } from '../utils/leagueSeason';
+import { finalsQualifierCount, firstRoundLosers, pickBFinalPlayers, pickFinalsPlayers, seedOrderFor } from '../utils/leagueFinals';
+import { FinalsNightBadge } from './shared/FinalsNightBadge';
 
 const LEGS_OPTIONS = [1, 2, 3, 4, 5, 7, 9];
 const PLAYOFF_LEGS_OPTIONS = [1, 2, 3, 4, 5, 6, 7];
@@ -60,7 +64,10 @@ export function TournamentCreation({ onTournamentCreated, onBack }) {
   // ?from=<id>: "Duplicate" / "Create next round" — prefill from that tournament.
   // Kept in the URL (like leagueId) so a refresh reloads the copy.
   const fromId = searchParams.get('from');
-  
+  // ?finals=main|b: the league's closing Finals Night or B Final.
+  const finalsParam = searchParams.get('finals');
+  const finalsKind = leagueId && !fromId && (finalsParam === 'main' || finalsParam === 'b') ? finalsParam : null;
+
   // Seed from league defaults only when creating FOR that league — currentLeague
   // otherwise still holds whatever league was viewed last. A copy brings its own.
   const leagueDefaults = (leagueId && !fromId && currentLeague?.id === leagueId)
@@ -165,11 +172,45 @@ export function TournamentCreation({ onTournamentCreated, onBack }) {
   // Apply league defaults when league is loaded asynchronously
   useEffect(() => {
     if (!fromId && currentLeague && leagueId && currentLeague.id === leagueId && currentLeague.defaultTournamentSettings) {
-      applySettings(currentLeague.defaultTournamentSettings);
+      const defaults = currentLeague.defaultTournamentSettings;
+      applySettings(finalsKind ? { ...defaults, tournamentType: 'playoff_only' } : defaults);
       // Players are NOT auto-selected — the manager picks who is coming
-      // from the league pool below.
+      // from the league pool below (a Finals prefills its qualifiers, below).
     }
-  }, [currentLeague, leagueId, fromId, applySettings]);
+  }, [currentLeague, leagueId, fromId, applySettings, finalsKind]);
+
+  // ?finals=main|b: prefill who plays, once per page, from the league table
+  // (and for the B Final, the main Finals' entrants and first-round losers).
+  const finalsPrefilled = React.useRef(false);
+  useEffect(() => {
+    if (!finalsKind || finalsPrefilled.current || currentLeague?.id !== leagueId) return;
+    finalsPrefilled.current = true;
+    const count = finalsQualifierCount(currentLeague);
+    const nameKey = finalsKind === 'main' ? 'leagues.finalsNightName' : 'leagues.bFinalName';
+    setTournamentType('playoff_only');
+    setTournamentName(t(nameKey, { season: currentSeasonName(currentLeague, t) }));
+    if (finalsKind === 'main') {
+      const players = pickFinalsPlayers(currentLeague.leaderboard, currentLeague.members, count);
+      setSelectedPlayers(players);
+      if (START_ROUNDS.some(([n]) => n === players.length)) {
+        setPlayoffSettings(prev => ({ ...prev, enabled: true, startingRoundPlayers: players.length }));
+      }
+      return;
+    }
+    const main = (currentLeague.tournaments || []).find(tour => tour.league_final === 'main' && !tour.season_id);
+    const pickB = (mainPlayers, losers) =>
+      setSelectedPlayers(pickBFinalPlayers(currentLeague.leaderboard, currentLeague.members, count, mainPlayers, losers));
+    if (!main) {
+      pickB(null, []);
+      return;
+    }
+    tournamentService.getTournament(main.id)
+      .then(full => {
+        const rounds = mergeBracketRounds(full.playoffs?.rounds, full.playoffMatches, full.players);
+        pickB(full.players || [], firstRoundLosers(rounds));
+      })
+      .catch(() => pickB(null, []));
+  }, [finalsKind, currentLeague, leagueId, t]);
 
   const [clonePrefill, setClonePrefill] = useState(null);
   const [isLoadingSource, setIsLoadingSource] = useState(Boolean(fromId));
@@ -243,8 +284,12 @@ export function TournamentCreation({ onTournamentCreated, onBack }) {
       legsToWin: legsToWin,
       startingScore: startingScore,
       groupSettings: groupSettings,
-      playoffSettings: playoffSettings,
+      // A Finals seeds its bracket by league rank (TournamentManagement.getRankedPlayersForSeeding).
+      playoffSettings: finalsKind && currentLeague?.id === leagueId
+        ? { ...playoffSettings, seedOrder: seedOrderFor(selectedPlayers, currentLeague.leaderboard) }
+        : playoffSettings,
       tournamentType,
+      leagueFinal: finalsKind,
       defaultScoringMode: isCricketGame(gameType) ? 'dart' : defaultScoringMode, // Cricket is scored dart by dart only
       standingsCriteriaOrder: standingsCriteriaOrder,
       playoffs: null, // Playoffs will be created only when user clicks "Start Playoffs"
@@ -322,6 +367,7 @@ export function TournamentCreation({ onTournamentCreated, onBack }) {
         <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
           {clonePrefill ? <CopyPlus className="size-6 text-primary" /> : <Trophy className="size-6 text-primary" />}
           {t('tournaments.createNew')}
+          {finalsKind && <FinalsNightBadge kind={finalsKind} />}
         </h1>
         {/* The league picker shows the league otherwise; a copy hides the picker. */}
         {fromId && leagueId && currentLeague?.id === leagueId && (

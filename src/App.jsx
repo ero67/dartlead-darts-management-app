@@ -490,10 +490,10 @@ function AppContent() {
   const handleSelectLeague = (league) => navigate(`/league/${league.id}`);
 
   // With sourceTournamentId: "Create next round", prefilled from that round.
-  const handleCreateTournamentFromLeague = (league, sourceTournamentId) => {
+  const handleCreateTournamentFromLeague = (league, sourceTournamentId, { finals } = {}) => {
     navigate(sourceTournamentId
       ? cloneTournamentPath(sourceTournamentId, league.id)
-      : `/create-tournament?leagueId=${league.id}`);
+      : `/create-tournament?leagueId=${league.id}${finals ? `&finals=${finals}` : ''}`);
   };
 
 

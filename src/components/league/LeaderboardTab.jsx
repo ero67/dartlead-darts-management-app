@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Trophy, RefreshCw, Plus, Star } from 'lucide-react';
+import { Trophy, RefreshCw, Plus, Star, Crown, Medal } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { PlayerLink } from './PlayerLink';
 import { EndSeasonDialog, PastSeasons } from './Seasons';
 import { leagueService } from '../../services/leagueService';
 import { currentSeasonName } from '../../utils/leagueSeason';
+import { finalsQualifierCount, isFinalsFormat } from '../../utils/leagueFinals';
 import { cn } from '@/lib/utils';
 
 // Rank and name stay put while the other columns scroll under them on phones.
@@ -23,13 +24,17 @@ const PINNED = 'sticky z-10 bg-card group-hover:bg-[color-mix(in_oklab,var(--mut
 export function LeaderboardTab({ league, isManager, isRecalculating, onRecalculate, onSeasonChanged, onCreateTournament }) {
   const { t } = useLanguage();
   const leaderboard = league.leaderboard || [];
+  const isFinals = isFinalsFormat(league);
+  const qualifiers = finalsQualifierCount(league);
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-col">
           <h2 className="text-lg font-semibold tracking-tight">{t('leagues.leaderboard')}</h2>
-          <span className="text-sm text-muted-foreground">{currentSeasonName(league, t)}</span>
+          <span className="text-sm text-muted-foreground">
+            {isFinals && `${t('leagues.leaguePhase')} · `}{currentSeasonName(league, t)}
+          </span>
         </div>
         {isManager && (
           <div className="flex flex-wrap gap-2">
@@ -42,6 +47,8 @@ export function LeaderboardTab({ league, isManager, isRecalculating, onRecalcula
           </div>
         )}
       </div>
+
+      <FinalsChampionCard results={league.finalsResults} />
 
       {leaderboard.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-3">
@@ -85,7 +92,10 @@ export function LeaderboardTab({ league, isManager, isRecalculating, onRecalcula
               {leaderboard.map((entry, index) => {
                 const rank = index + 1;
                 return (
-                  <TableRow key={entry.player?.id || index} className="group">
+                  <TableRow
+                    key={entry.player?.id || index}
+                    className={cn('group', isFinals && rank === qualifiers && rank < leaderboard.length && 'border-b-2 border-b-amber-500/60')}
+                  >
                     <TableCell className={cn(PINNED, 'left-0 min-w-12 font-display text-lg font-semibold', rank <= 3 ? 'text-primary' : 'text-muted-foreground')}>
                       {rank}
                     </TableCell>
@@ -101,6 +111,12 @@ export function LeaderboardTab({ league, isManager, isRecalculating, onRecalcula
               })}
             </TableBody>
           </Table>
+          {isFinals && (
+            <p className="flex items-center gap-2 border-t px-4 py-2.5 text-xs text-muted-foreground">
+              <span className="h-0.5 w-4 rounded-full bg-amber-500/60" />
+              {t('leagues.qualifiesForFinals', { count: qualifiers })}
+            </p>
+          )}
         </Card>
       ) : (
         <EmptyState
@@ -118,6 +134,47 @@ export function LeaderboardTab({ league, isManager, isRecalculating, onRecalcula
 
       <PastSeasons league={league} isManager={isManager} onChanged={onSeasonChanged} />
     </div>
+  );
+}
+
+// This season's completed Finals decide the champion (places 1-4; a shared
+// 3rd without a bronze match) and the B Final its own winner. Shown whatever
+// the format setting says: it follows the flagged tournaments.
+function FinalsChampionCard({ results }) {
+  const { t } = useLanguage();
+  const main = results?.main || [];
+  const bWinner = results?.b?.find(r => r.placement === 1);
+  if (!main.length && !bWinner) return null;
+  const champion = main.find(r => r.placement === 1);
+  return (
+    <Card className="gap-3 border-amber-500/40 bg-amber-500/5 px-5 py-4">
+      {champion && (
+        <div className="flex items-center gap-3">
+          <Crown className="size-8 shrink-0 text-amber-500" />
+          <div className="flex min-w-0 flex-col">
+            <span className="text-xs font-medium uppercase tracking-wider text-amber-600 dark:text-amber-400">{t('leagues.leagueChampion')}</span>
+            <PlayerLink player={champion.player} className="truncate text-left text-xl font-semibold" />
+          </div>
+        </div>
+      )}
+      {main.length > 1 && (
+        <ol className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+          {main.filter(r => r.placement > 1).map(r => (
+            <li key={r.player?.id} className="flex items-center gap-1.5">
+              <span className="font-display font-semibold text-muted-foreground">{r.placement}.</span>
+              <PlayerLink player={r.player} />
+            </li>
+          ))}
+        </ol>
+      )}
+      {bWinner && (
+        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <Medal className="size-4" />
+          {t('leagues.bFinalWinner')}:
+          <PlayerLink player={bWinner.player} />
+        </p>
+      )}
+    </Card>
   );
 }
 

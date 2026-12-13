@@ -601,6 +601,18 @@ export function LeagueDetail({ leagueId, onBack, onCreateTournament, onSelectTou
     }
   };
 
+  const handleSaveFormat = async (format, finalsQualifiers) => {
+    try {
+      await updateLeague(currentLeague.id, {
+        scoring_rules: { ...currentLeague.scoringRules, format, finalsQualifiers }
+      });
+      toast.success(t('leagues.formatSaved'));
+    } catch (error) {
+      console.error('Error saving league format:', error);
+      toast.error(t('leagues.formatSaveFailed'));
+    }
+  };
+
   const handleResetTournamentDefaults = () => {
     setTournamentDefaults(DEFAULT_TOURNAMENT_SETTINGS);
   };
@@ -919,6 +931,7 @@ export function LeagueDetail({ leagueId, onBack, onCreateTournament, onSelectTou
               onTogglePublic={handleTogglePublic}
               onLogoChange={handleLogoChange}
               isSavingLogo={isSavingLogo}
+              onSaveFormat={handleSaveFormat}
             />
           </TabsContent>
         )}

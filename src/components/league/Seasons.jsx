@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Crown, Flag, Pencil, X } from 'lucide-react';
+import { Check, Crown, Flag, Medal, Pencil, X } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { PlayerLink } from './PlayerLink';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { leagueService } from '../../services/leagueService';
+import { isFinalsFormat, seasonChampion } from '../../utils/leagueFinals';
 import { currentSeasonName, defaultSeasonName, seasonStartYear } from '../../utils/leagueSeason';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -84,6 +85,9 @@ export function EndSeasonDialog({ league, onEnded }) {
             <DialogTitle>{t('leagues.endSeason')}</DialogTitle>
             <DialogDescription>{t('leagues.endSeasonDescription')}</DialogDescription>
           </DialogHeader>
+          {isFinalsFormat(league) && !league.finalsResults?.main?.length && (
+            <p className="text-sm text-muted-foreground">{t('leagues.endSeasonNoFinals')}</p>
+          )}
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <Label htmlFor="ended-season-name">{t('leagues.endedSeasonName')}</Label>
@@ -156,6 +160,29 @@ function SeasonDialog({ season, isManager, onClose, onRenamed }) {
                 {t('leagues.finalStandings')} · {formatDate(season.started_at, language)} – {formatDate(season.ended_at, language)}
               </DialogDescription>
             </DialogHeader>
+            {(season.podium?.length > 0 || season.b_podium?.length > 0) && (
+              <div className="flex flex-col gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/5 px-4 py-3 text-sm">
+                {season.podium?.length > 0 && (
+                  <ol className="flex flex-wrap gap-x-5 gap-y-1">
+                    {season.podium.map(row => (
+                      <li key={row.player_id} className="flex items-center gap-1.5">
+                        {row.rank === 1
+                          ? <Crown className="size-4 text-amber-500" aria-label={t('leagues.leagueChampion')} />
+                          : <span className="font-display font-semibold text-muted-foreground">{row.rank}.</span>}
+                        <PlayerLink player={{ id: row.player_id, name: row.name }} className={cn(row.rank === 1 && 'font-semibold')} />
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                {season.b_podium?.[0] && (
+                  <p className="flex items-center gap-1.5 text-muted-foreground">
+                    <Medal className="size-4" />
+                    {t('leagues.bFinalWinner')}:
+                    <PlayerLink player={{ id: season.b_podium[0].player_id, name: season.b_podium[0].name }} />
+                  </p>
+                )}
+              </div>
+            )}
             <Table>
               <TableHeader>
                 <TableRow>
@@ -196,7 +223,7 @@ export function PastSeasons({ league, isManager, onChanged }) {
       <h3 className="text-base font-semibold tracking-tight">{t('leagues.pastSeasons')}</h3>
       <div className="grid gap-3 sm:grid-cols-2">
         {seasons.map(season => {
-          const champion = season.standings?.[0];
+          const champion = seasonChampion(season);
           return (
             <Card key={season.id} className="flex-row items-center gap-4 px-4 py-3.5">
               <Crown className="size-6 shrink-0 text-amber-500" aria-hidden="true" />
@@ -204,7 +231,11 @@ export function PastSeasons({ league, isManager, onChanged }) {
                 <span className="truncate font-semibold">{season.name}</span>
                 <span className="text-xs text-muted-foreground">{formatDate(season.started_at, language)} – {formatDate(season.ended_at, language)}</span>
                 <span className="truncate text-sm">
-                  {champion ? t('leagues.champion', { name: champion.name, points: champion.points }) : t('leagues.noResultsYet')}
+                  {!champion
+                    ? t('leagues.noResultsYet')
+                    : season.podium?.length
+                      ? t('leagues.finalsChampion', { name: champion.name })
+                      : t('leagues.champion', { name: champion.name, points: champion.points })}
                 </span>
               </div>
               <Button variant="outline" size="sm" onClick={() => setOpenSeasonId(season.id)}>{t('leagues.viewTable')}</Button>

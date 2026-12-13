@@ -17,6 +17,7 @@ import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { GAME_TYPES, isCricketGame } from '@/lib/cricket';
 import { cn, jumpTo } from '@/lib/utils';
+import { finalsQualifierCount, isFinalsFormat } from '../../utils/leagueFinals';
 
 const LEGS_OPTIONS = [1, 2, 3, 4, 5, 7, 9];
 const PLAYOFF_LEGS_OPTIONS = [1, 2, 3, 4, 5, 6, 7];
@@ -57,8 +58,17 @@ export function SettingsTab({
   isDirty, isSaving, onSave, onDiscard,
   onTogglePublic,
   onLogoChange, isSavingLogo,
+  onSaveFormat,
 }) {
   const { t } = useLanguage();
+  const savedFormat = isFinalsFormat(league) ? 'finals' : 'table';
+  const [format, setFormat] = React.useState(savedFormat);
+  const savedQualifiers = finalsQualifierCount(league);
+  const [qualifiers, setQualifiers] = React.useState(savedQualifiers);
+  useEffect(() => {
+    setFormat(savedFormat);
+    setQualifiers(savedQualifiers);
+  }, [savedFormat, savedQualifiers]);
   const logoInputRef = React.useRef(null);
   const [searchParams] = useSearchParams();
   const initialSection = searchParams.get('section');
@@ -223,6 +233,51 @@ export function SettingsTab({
 
       {/* Scoring Rules Editor */}
       <section id="league-settings-points" tabIndex={-1} className={section}>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('leagues.leagueFormat')}</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <RadioGroup value={format} onValueChange={setFormat} className="grid gap-3 sm:grid-cols-2">
+            {['table', 'finals'].map((value) => (
+              <Label key={value} htmlFor={`league-format-${value}`} className={radioCard}>
+                <RadioGroupItem id={`league-format-${value}`} value={value} className="mt-0.5" />
+                <span className="flex flex-col gap-1">
+                  {t(value === 'table' ? 'leagues.formatTable' : 'leagues.formatFinals')}
+                  <span className="font-normal text-muted-foreground">
+                    {t(value === 'table' ? 'leagues.formatTableHint' : 'leagues.formatFinalsHint')}
+                  </span>
+                </span>
+              </Label>
+            ))}
+          </RadioGroup>
+          {format === 'finals' && (
+            <div className="flex max-w-xs flex-col gap-2">
+              <Label htmlFor="finals-qualifiers">{t('leagues.finalsQualifiers')}</Label>
+              <Input
+                id="finals-qualifiers"
+                type="number"
+                min="2"
+                max="32"
+                inputMode="numeric"
+                className="tabular-nums"
+                value={qualifiers}
+                onChange={(e) => setQualifiers(e.target.value)}
+              />
+            </div>
+          )}
+        </CardContent>
+        <CardFooter>
+          <Button
+            onClick={() => onSaveFormat(format, finalsQualifierCount({ scoringRules: { finalsQualifiers: qualifiers } }))}
+            disabled={format === savedFormat && (format === 'table' || Number(qualifiers) === savedQualifiers)}
+          >
+            <Save />
+            {t('common.save')}
+          </Button>
+        </CardFooter>
+      </Card>
+
       <Card>
         <CardHeader>
           <CardTitle>{t('leagues.scoringRules')}</CardTitle>

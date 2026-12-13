@@ -1,10 +1,12 @@
 import React from 'react';
-import { Trophy, Plus, Link, Unlink, Check, X, CopyPlus } from 'lucide-react';
+import { Trophy, Plus, Link, Unlink, Check, X, CopyPlus, Crown, Medal } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { StatusBadge } from '../shared/StatusBadge';
+import { FinalsNightBadge } from '../shared/FinalsNightBadge';
+import { isFinalsFormat } from '../../utils/leagueFinals';
 import { EmptyState } from '../shared/EmptyState';
 import { RoundSchedule } from '../shared/RoundSchedule';
 import { isTournamentRunning } from '../../utils/tournamentStatus';
@@ -26,6 +28,8 @@ export function TournamentsTab({
   // Newest round at the top; round numbers count from the season's first tournament.
   const rounds = [...(league.tournaments || [])].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   const upcomingIds = new Set(upcomingRounds(rounds).map(r => r.id));
+  // Closing tournaments this season already has (one of each kind at most)
+  const currentFinals = new Set(rounds.filter(r => r.league_final && !r.season_id).map(r => r.league_final));
   const seasons = league.seasons || [];
   // Rounds grouped under their season, current first; no headings before a season has ended.
   const seasonGroups = [
@@ -51,6 +55,14 @@ export function TournamentsTab({
           {t('tournaments.nextRound')}
         </Button>
       )}
+      {onCreateTournament && isFinalsFormat(league) && ['main', 'b']
+        .filter(kind => !currentFinals.has(kind))
+        .map(kind => (
+          <Button key={kind} variant="outline" onClick={() => onCreateTournament(league, null, { finals: kind })}>
+            {kind === 'main' ? <Crown className="text-amber-500" /> : <Medal />}
+            {t(kind === 'main' ? 'leagues.startFinalsNight' : 'leagues.startBFinal')}
+          </Button>
+        ))}
       {onCreateTournament && (
         <Button onClick={() => onCreateTournament(league)}>
           <Plus />
@@ -101,6 +113,7 @@ export function TournamentsTab({
                   <RoundSchedule startsAt={tournament.startsAt} venue={tournament.venue} className="mt-1 text-xs [&_svg]:size-3.5" />
                 </div>
                 <StatusBadge status={tournament.status} t={t} />
+                {tournament.league_final && <FinalsNightBadge kind={tournament.league_final} />}
                 <div className="ml-auto flex items-center gap-1">
                   <Button variant={isRunning ? 'default' : 'outline'} size="sm" onClick={() => onSelectTournament && onSelectTournament(tournament)}>
                     {ctaLabel(tournament.status)}
