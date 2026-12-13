@@ -912,14 +912,23 @@
     "scorersSelectEntity": "Turnaj alebo liga"
   },
   "leagues": {
+    "tableOrder": "Poradie v tabuľke",
+    "tableOrderHint": "Hráčov s rovnakým počtom bodov zoradia zapnuté kritériá zhora nadol. Zvyšok rozhodne meno.",
+    "tiebreak": {
+      "appearances": "Účasť (viac je lepšie)",
+      "legDifference": "Rozdiel legov",
+      "legsWon": "Vyhrané legy",
+      "bestPlacement": "Najlepšie umiestnenie",
+      "avgPlacement": "Priemerné umiestnenie"
+    },
     "leagueFormat": "Formát ligy",
     "formatTable": "Rozhoduje konečná tabuľka",
     "formatTableHint": "Ligu vyhrá líder po poslednom kole.",
     "formatFinals": "Rozhoduje Finálový večer",
     "formatFinalsHint": "Najlepší hráči sa stretnú v záverečnom turnaji, ktorý určí víťaza. Ostatní môžu hrať B finále. Ani jeden nedáva ligové body.",
     "finalsQualifiers": "Počet postupujúcich",
-    "formatSaved": "Formát ligy uložený.",
-    "formatSaveFailed": "Formát ligy sa nepodarilo uložiť.",
+    "formatSaved": "Pravidlá ligy uložené.",
+    "formatSaveFailed": "Pravidlá ligy sa nepodarilo uložiť.",
     "startFinalsNight": "Spustiť Finálový večer",
     "startBFinal": "Spustiť B finále",
     "finalsNightName": "Finálový večer – {{season}}",

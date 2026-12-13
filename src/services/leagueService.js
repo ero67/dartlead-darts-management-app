@@ -2,6 +2,7 @@ import { supabase, generateId } from '../lib/supabase.js';
 import { isValidLegDartCount } from '../utils/dartStats.js';
 import { isCricketGame } from '../lib/cricket.js';
 import { fetchAllRows } from '../lib/fetchAllRows.js';
+import { compareLeagueRows, leagueTiebreakers } from '../utils/leagueOrder.js';
 
 // Checkout like "T20+T20+D20" (or a plain number) -> points scored.
 const getCheckoutValue = (checkout) => {
@@ -520,13 +521,10 @@ export const leagueService = {
         };
       });
 
-      mapped.sort((a, b) => {
-        if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints;
-        const aDiff = a.legsWon - a.legsLost;
-        const bDiff = b.legsWon - b.legsLost;
-        if (bDiff !== aDiff) return bDiff - aDiff;
-        return b.legsWon - a.legsWon;
-      });
+      // The manager's tiebreakers after points (defaults to leg difference, legs won).
+      const { data: rulesRow } = await supabase.from('leagues').select('scoring_rules').eq('id', leagueId).maybeSingle();
+      const tiebreakers = leagueTiebreakers(rulesRow?.scoring_rules);
+      mapped.sort((a, b) => compareLeagueRows(a, b, tiebreakers));
 
       return mapped;
     } catch (error) {

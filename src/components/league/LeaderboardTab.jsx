@@ -14,6 +14,7 @@ import { EndSeasonDialog, PastSeasons } from './Seasons';
 import { leagueService } from '../../services/leagueService';
 import { currentSeasonName } from '../../utils/leagueSeason';
 import { finalsQualifierCount, isFinalsFormat } from '../../utils/leagueFinals';
+import { compareLeagueRows, leagueTiebreakers } from '../../utils/leagueOrder';
 import { cn } from '@/lib/utils';
 
 // Rank and name stay put while the other columns scroll under them on phones.
@@ -23,7 +24,9 @@ const PINNED = 'sticky z-10 bg-card group-hover:bg-[color-mix(in_oklab,var(--mut
 
 export function LeaderboardTab({ league, isManager, isRecalculating, onRecalculate, onSeasonChanged, onCreateTournament }) {
   const { t } = useLanguage();
-  const leaderboard = league.leaderboard || [];
+  // Sorted here too, so a just-saved table order applies without a reload.
+  const tiebreakers = leagueTiebreakers(league.scoringRules);
+  const leaderboard = [...(league.leaderboard || [])].sort((a, b) => compareLeagueRows(a, b, tiebreakers));
   const isFinals = isFinalsFormat(league);
   const qualifiers = finalsQualifierCount(league);
 

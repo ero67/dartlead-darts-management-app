@@ -18,6 +18,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { GAME_TYPES, isCricketGame } from '@/lib/cricket';
 import { cn, jumpTo } from '@/lib/utils';
 import { finalsQualifierCount, isFinalsFormat } from '../../utils/leagueFinals';
+import { TIEBREAKERS, leagueTiebreakers } from '../../utils/leagueOrder';
 
 const LEGS_OPTIONS = [1, 2, 3, 4, 5, 7, 9];
 const PLAYOFF_LEGS_OPTIONS = [1, 2, 3, 4, 5, 6, 7];
@@ -58,9 +59,24 @@ export function SettingsTab({
   isDirty, isSaving, onSave, onDiscard,
   onTogglePublic,
   onLogoChange, isSavingLogo,
-  onSaveFormat,
+  onSaveScoringRules,
 }) {
   const { t } = useLanguage();
+  // Table order: the chosen tiebreakers in order (on), then the others (off).
+  const savedTiebreakers = leagueTiebreakers(league.scoringRules);
+  const savedTieKey = savedTiebreakers.join();
+  const initialTieOrder = () => [
+    ...savedTiebreakers.map(key => ({ key, isOn: true })),
+    ...TIEBREAKERS.filter(key => !savedTiebreakers.includes(key)).map(key => ({ key, isOn: false })),
+  ];
+  const [tieOrder, setTieOrder] = React.useState(initialTieOrder);
+  useEffect(() => setTieOrder(initialTieOrder()), [savedTieKey]); // eslint-disable-line react-hooks/exhaustive-deps -- reset when the saved order changes
+  const chosenTiebreakers = tieOrder.filter(c => c.isOn).map(c => c.key);
+  const moveTiebreaker = (index, delta) => setTieOrder(prev => {
+    const next = [...prev];
+    [next[index], next[index + delta]] = [next[index + delta], next[index]];
+    return next;
+  });
   const savedFormat = isFinalsFormat(league) ? 'finals' : 'table';
   const [format, setFormat] = React.useState(savedFormat);
   const savedQualifiers = finalsQualifierCount(league);
@@ -269,9 +285,65 @@ export function SettingsTab({
         </CardContent>
         <CardFooter>
           <Button
-            onClick={() => onSaveFormat(format, finalsQualifierCount({ scoringRules: { finalsQualifiers: qualifiers } }))}
+            onClick={() => onSaveScoringRules({ format, finalsQualifiers: finalsQualifierCount({ scoringRules: { finalsQualifiers: qualifiers } }) })}
             disabled={format === savedFormat && (format === 'table' || Number(qualifiers) === savedQualifiers)}
           >
+            <Save />
+            {t('common.save')}
+          </Button>
+        </CardFooter>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('leagues.tableOrder')}</CardTitle>
+          <CardDescription>{t('leagues.tableOrderHint')}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ol className="flex flex-col divide-y rounded-lg border">
+            <li className="flex items-center gap-3 px-3 py-2 text-sm">
+              <span className="w-6 font-semibold text-muted-foreground tabular-nums">1.</span>
+              <span className="flex-1 font-medium">{t('leagues.points')}</span>
+            </li>
+            {tieOrder.map(({ key, isOn }, index) => {
+              const label = t(`leagues.tiebreak.${key}`);
+              const rank = isOn ? tieOrder.slice(0, index + 1).filter(c => c.isOn).length + 1 : null;
+              return (
+                <li key={key} className={cn('flex items-center gap-3 px-3 py-2 text-sm', !isOn && 'text-muted-foreground')}>
+                  <span className="w-6 font-semibold text-muted-foreground tabular-nums">{rank ? `${rank}.` : ''}</span>
+                  <Label htmlFor={`tiebreak-${key}`} className="flex-1 cursor-pointer gap-3 font-normal">
+                    <Switch id={`tiebreak-${key}`} checked={isOn} onCheckedChange={(on) => setTieOrder(prev => prev.map(c => (c.key === key ? { ...c, isOn: on } : c)))} />
+                    {label}
+                  </Label>
+                  <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => moveTiebreaker(index, -1)}
+                      disabled={index === 0}
+                      title={t('registration.moveUp')}
+                      aria-label={`${t('registration.moveUp')}: ${label}`}
+                    >
+                      <ChevronUp />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => moveTiebreaker(index, 1)}
+                      disabled={index === tieOrder.length - 1}
+                      title={t('registration.moveDown')}
+                      aria-label={`${t('registration.moveDown')}: ${label}`}
+                    >
+                      <ChevronDown />
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </CardContent>
+        <CardFooter>
+          <Button onClick={() => onSaveScoringRules({ tiebreakers: chosenTiebreakers })} disabled={chosenTiebreakers.join() === savedTiebreakers.join()}>
             <Save />
             {t('common.save')}
           </Button>

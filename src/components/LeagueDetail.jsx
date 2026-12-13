@@ -601,14 +601,15 @@ export function LeagueDetail({ leagueId, onBack, onCreateTournament, onSelectTou
     }
   };
 
-  const handleSaveFormat = async (format, finalsQualifiers) => {
+  // Format and table order each save their own fields of scoring_rules.
+  const handleSaveScoringRules = async (patch) => {
     try {
       await updateLeague(currentLeague.id, {
-        scoring_rules: { ...currentLeague.scoringRules, format, finalsQualifiers }
+        scoring_rules: { ...currentLeague.scoringRules, ...patch }
       });
       toast.success(t('leagues.formatSaved'));
     } catch (error) {
-      console.error('Error saving league format:', error);
+      console.error('Error saving league rules:', error);
       toast.error(t('leagues.formatSaveFailed'));
     }
   };
@@ -931,7 +932,7 @@ export function LeagueDetail({ leagueId, onBack, onCreateTournament, onSelectTou
               onTogglePublic={handleTogglePublic}
               onLogoChange={handleLogoChange}
               isSavingLogo={isSavingLogo}
-              onSaveFormat={handleSaveFormat}
+              onSaveScoringRules={handleSaveScoringRules}
             />
           </TabsContent>
         )}

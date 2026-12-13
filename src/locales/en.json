@@ -912,14 +912,23 @@
     "scorersSelectEntity": "Tournament or league"
   },
   "leagues": {
+    "tableOrder": "Table order",
+    "tableOrderHint": "Players with the same points are ranked by the criteria switched on, from the top. The name decides the rest.",
+    "tiebreak": {
+      "appearances": "Appearances (more is better)",
+      "legDifference": "Leg difference",
+      "legsWon": "Legs won",
+      "bestPlacement": "Best placement",
+      "avgPlacement": "Average placement"
+    },
     "leagueFormat": "League format",
     "formatTable": "Final table decides",
     "formatTableHint": "The leader after the last round wins the league.",
     "formatFinals": "Finals Night decides",
     "formatFinalsHint": "The top players meet in a closing tournament that decides the champion. A B Final can be played for everyone else. Neither gives league points.",
     "finalsQualifiers": "Players who qualify",
-    "formatSaved": "League format saved.",
-    "formatSaveFailed": "Failed to save the league format.",
+    "formatSaved": "League rules saved.",
+    "formatSaveFailed": "Failed to save the league rules.",
     "startFinalsNight": "Start Finals Night",
     "startBFinal": "Start B Final",
     "finalsNightName": "Finals Night – {{season}}",
