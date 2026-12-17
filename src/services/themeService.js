@@ -1,18 +1,21 @@
 import { supabase } from '../lib/supabase.js';
 
-const SETTINGS_COLUMNS = 'christmas_audience';
+const SETTINGS_COLUMNS = 'christmas_audience, christmas_snow';
+const NONE = { isOn: false, snow: false };
 
 export const themeService = {
-  // Whether to decorate for the caller. Never throws: an error (or a database
-  // without the function yet) just means no decorations.
-  async isChristmasOn() {
+  // Whether to decorate for the caller, and whether snow falls. Never throws: an error
+  // (or a database without the function yet) just means no decorations.
+  async getChristmas() {
     try {
-      const { data, error } = await supabase.rpc('get_christmas_theme');
+      // Plain array (like get_active_partner): .single() would 406 on an empty table.
+      const { data, error } = await supabase.rpc('get_christmas_settings');
       if (error) throw error;
-      return data === true;
+      const row = data?.[0];
+      return row ? { isOn: row.is_on === true, snow: row.snow === true } : NONE;
     } catch (error) {
       console.error('Error loading the Christmas theme setting:', error);
-      return false;
+      return NONE;
     }
   },
 
