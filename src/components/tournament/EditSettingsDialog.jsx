@@ -21,6 +21,8 @@ const PLAYOFF_ROUNDS = [
   [8, 'management.quarterFinals'],
   [4, 'management.semiFinals'],
   [2, 'management.final'],
+  // Unset: the 3rd place match plays to the final's legs.
+  ['third', 'management.thirdPlaceMatch'],
 ];
 
 const radioRow = 'flex cursor-pointer items-center gap-2 text-sm font-normal';
@@ -270,12 +272,12 @@ export function EditSettingsDialog({ open, onClose, onSave, tournament, tourname
         <div className="flex flex-col gap-3">
           <Label>{t('registration.playoffLegsToWin')}</Label>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {PLAYOFF_ROUNDS.map(([round, labelKey]) => (
+            {PLAYOFF_ROUNDS.filter(([round]) => round !== 'third' || tournamentSettings.playoffSettings.thirdPlaceMatch !== false).map(([round, labelKey]) => (
               <div key={round} className="flex flex-col gap-1.5">
                 <Label htmlFor={`mgmt-playoff-legs-${round}`} className="text-xs text-muted-foreground">{t(labelKey)}</Label>
                 {renderLegsSelect(
                   `mgmt-playoff-legs-${round}`,
-                  tournamentSettings.playoffSettings.legsToWinByRound?.[round] || 3,
+                  tournamentSettings.playoffSettings.legsToWinByRound?.[round] || (round === 'third' && tournamentSettings.playoffSettings.legsToWinByRound?.[2]) || 3,
                   (n) => setPlayoff({
                     legsToWinByRound: { ...tournamentSettings.playoffSettings.legsToWinByRound, [round]: n }
                   }),

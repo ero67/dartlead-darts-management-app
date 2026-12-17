@@ -549,15 +549,17 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
     return Math.max(2, bracketMatches * 2);
   };
 
-  // Get legs to win for a specific playoff round based on number of players in that round
-  const getPlayoffLegsToWin = (roundSize) => {
+  // Get legs to win for a specific playoff round based on number of players in that round.
+  // The 3rd place match has its own setting; unset, it plays to the final's legs.
+  const getPlayoffLegsToWin = (roundSize, isThirdPlace = false) => {
     if (!tournament?.playoffSettings) {
       return 3; // Default fallback
     }
     
     // If new structure exists, use it
     if (tournament.playoffSettings.legsToWinByRound) {
-      return tournament.playoffSettings.legsToWinByRound[roundSize] || 3;
+      const byRound = tournament.playoffSettings.legsToWinByRound;
+      return (isThirdPlace && byRound.third) || byRound[roundSize] || 3;
     }
     
     // Fallback to old structure for backward compatibility
@@ -2057,11 +2059,11 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
     // Queue entries name their group/round in `label`; the dialog shows groupName.
     const label = isPlayoff ? playoffRoundName(next.roundSize / 2, t) : next.groupName || next.label;
     const match = { ...next, groupName: label, ...(isPlayoff && { isPlayoff: true }) };
-    handleStartMatchRequest(buildMatchData(match, tournament, isPlayoff ? getPlayoffLegsToWin(next.roundSize) : next.legsToWin || tournament.legsToWin));
+    handleStartMatchRequest(buildMatchData(match, tournament, isPlayoff ? getPlayoffLegsToWin(next.roundSize, next.isThirdPlaceMatch) : next.legsToWin || tournament.legsToWin));
   };
   const handleBoardContinue = (m) => {
     showBoardScreen();
-    const legs = m.roundSize != null ? getPlayoffLegsToWin(m.roundSize) : m.legsToWin || tournament.legsToWin;
+    const legs = m.roundSize != null ? getPlayoffLegsToWin(m.roundSize, m.isThirdPlaceMatch) : m.legsToWin || tournament.legsToWin;
     onMatchStart(buildMatchData(m.roundSize != null ? { ...m, isPlayoff: true } : m, tournament, legs));
   };
   const playerCount = tournament.players?.length || uniqueGroups?.reduce((total, group) => total + (group.players?.length || 0), 0) || 0;
