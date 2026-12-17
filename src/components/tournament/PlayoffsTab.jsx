@@ -311,14 +311,14 @@ export function PlayoffsTab(props) {
                       const live = liveInfoById.get(match.id);
                       const buildMatchData = (kind) => {
                         // Round size (two players per match) picks the playoff legs-to-win setting
-                        const data = buildStartData({ ...match, isPlayoff: true }, tournament, getPlayoffLegsToWin(getRoundSize(round)));
+                        const data = buildStartData({ ...match, isPlayoff: true }, tournament, getPlayoffLegsToWin(getRoundSize(round), bracketMatch.isThirdPlaceMatch));
                         return kind === 'admin' ? { ...data, adminOverride: true } : data;
                       };
 
                       return (
                         <Card key={match.id} className={cn('gap-3 p-4', isLive && 'border-destructive/50', bracketMatch.isThirdPlaceMatch && 'border-dashed')}>
                           {bracketMatch.isThirdPlaceMatch && (
-                            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t('management.thirdPlaceMatch')}</span>
+                            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t('management.thirdPlaceMatch')} · {t('management.firstTo')} {getPlayoffLegsToWin(getRoundSize(round), true)}</span>
                           )}
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">

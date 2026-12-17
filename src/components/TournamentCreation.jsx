@@ -35,6 +35,8 @@ const PLAYOFF_ROUNDS = [
   [8, 'management.quarterFinals'],
   [4, 'management.semiFinals'],
   [2, 'management.final'],
+  // Unset: the 3rd place match plays to the final's legs.
+  ['third', 'management.thirdPlaceMatch'],
 ];
 const TOURNAMENT_TYPES = [
   ['groups_with_playoffs', 'registration.tournamentTypeGroupsWithPlayoffs', 'Group stage with optional playoffs'],
@@ -856,11 +858,11 @@ export function TournamentCreation({ onTournamentCreated, onBack }) {
                   <div className="flex flex-col gap-3">
                     <Label>{t('registration.playoffLegsToWin')}</Label>
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                      {PLAYOFF_ROUNDS.map(([round, labelKey]) => (
+                      {PLAYOFF_ROUNDS.filter(([round]) => round !== 'third' || playoffSettings.thirdPlaceMatch !== false).map(([round, labelKey]) => (
                         <div key={round} className="flex flex-col gap-1.5">
                           <Label htmlFor={`playoff-legs-${round}`} className="text-xs text-muted-foreground">{t(labelKey)}</Label>
                           <Select
-                            value={String(playoffSettings.legsToWinByRound?.[round] || 3)}
+                            value={String(playoffSettings.legsToWinByRound?.[round] || (round === 'third' && playoffSettings.legsToWinByRound?.[2]) || 3)}
                             onValueChange={(v) => setPlayoffSettings({
                               ...playoffSettings,
                               legsToWinByRound: {
