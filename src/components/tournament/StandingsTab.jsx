@@ -85,7 +85,10 @@ export function StandingsTab({ tournament, uniqueGroups, defaultQualifierIdSet, 
                                 )}
                               >
                                 <TableCell className="tabular-nums">
-                                  {isQualify ? <Badge className="size-6 justify-center rounded-full p-0 font-display text-sm">{rank}</Badge> : rank}
+                                  {/* xmas-hat: the leader wears a Santa hat while the Christmas theme is on. */}
+                                  <span className={cn('inline-block', rank === 1 && 'xmas-hat')}>
+                                    {isQualify ? <Badge className="size-6 justify-center rounded-full p-0 font-display text-sm">{rank}</Badge> : rank}
+                                  </span>
                                 </TableCell>
                                 <TableCell className="font-medium">{renderPlayerLink(standing.player)}</TableCell>
                                 <TableCell className={num}>{standing.matchesPlayed}</TableCell>

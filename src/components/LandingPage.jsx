@@ -4,11 +4,13 @@ import { Capacitor } from '@capacitor/core';
 import { ArrowRight, Bot, Check, CheckCircle2, Clock, Download, Globe, LineChart, Mail, MonitorPlay, Target, Trophy, Tv, WifiOff, Wifi } from 'lucide-react';
 import logo from '../assets/logo-256.webp';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useChristmasTheme } from '../hooks/useChristmasTheme';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Bubble, BubbleContent } from '@/components/ui/bubble';
+import { SantaHat } from './shared/ChristmasDecor';
 import { BoardMotif, CheckoutRoute, FormDots, LegPips, LiveDot } from './shared/DartsAccents';
 import { WinChanceChart } from './match/WinChanceChart';
 import { AssistantLogo } from './assistant/AssistantLogo';
@@ -103,6 +105,7 @@ function SectionTitle({ id, children }) {
 
 export function LandingPage() {
   const { t, language } = useLanguage();
+  const isChristmas = useChristmasTheme();
   const navigate = useNavigate();
   const [stats, setStats] = useState(null);
 
@@ -134,8 +137,9 @@ export function LandingPage() {
         <div className="relative mx-auto grid w-full max-w-7xl items-center gap-12 px-4 py-14 md:px-8 md:py-20 lg:grid-cols-2">
           <div className="flex flex-col gap-5">
             {/* The logo's wordmark is white, so it sits on a dark tile in both themes. */}
-            <span className="inline-flex w-fit rounded-2xl bg-zinc-900 p-3 shadow-md">
+            <span className="relative inline-flex w-fit rounded-2xl bg-zinc-900 p-3 shadow-md">
               <img src={logo} alt="DartLead" className="size-24 md:size-32" />
+              {isChristmas && <SantaHat className="-top-8 -right-7 size-16 rotate-[18deg] md:-top-10 md:-right-9 md:size-20" />}
             </span>
             <Badge variant="secondary" className="w-fit gap-1.5">
               <span className="size-1.5 rounded-full bg-primary" />
