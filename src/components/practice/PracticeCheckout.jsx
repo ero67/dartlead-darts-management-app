@@ -247,7 +247,7 @@ export function PracticeCheckout() {
 
       <PracticeStrip round cells={dots} label={attemptText} />
 
-      <PracticeKeypad>
+      <PracticeKeypad fill>
         <TurnTotalKeypad
           value={turnTotalInput}
           onChange={(next) => { hapticTap(); setTurnTotalInput(next); }}

@@ -280,7 +280,7 @@ export function PracticeOneTwentyOne() {
 
       <PracticeStrip cells={roundCells} label={roundText} />
 
-      <PracticeKeypad>
+      <PracticeKeypad fill>
         {session.settings.scoringMode === 'dart' ? (
           <DartKeypad
             inputMode={inputMode}

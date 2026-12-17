@@ -693,15 +693,19 @@ export function PracticeX01() {
     const labels = lastVisitLabels(session);
     const visit = lastVisit(session);
     return (
-      <PracticeBoard flash={boardFlash}>
-        <div className="flex items-end justify-between gap-3">
+      <PracticeBoard flash={boardFlash} className="gap-2 py-3">
+        <div className="flex justify-between gap-3">
           <div className="flex flex-col">
             <PracticeBoardLabel>{t('practice.remaining')}</PracticeBoardLabel>
             <PracticeBoardValue>{remaining}</PracticeBoardValue>
           </div>
-          <PracticeLastThrows labels={labels} total={visitTotal(visit.darts)} isBust={visit.isBust} className="max-w-[45%] justify-end" />
+          {/* The route goes over the last visit, beside the number rather than
+              in a row of its own: a phone needs that height for the keypad. */}
+          <div className="flex max-w-[45%] flex-col items-end justify-between gap-1">
+            <PracticeCheckoutHint route={suggestion} className="justify-end" />
+            <PracticeLastThrows labels={labels} total={visitTotal(visit.darts)} isBust={visit.isBust} className="justify-end" />
+          </div>
         </div>
-        <PracticeCheckoutHint route={suggestion} />
         <PracticeBoardStats
           items={[
             [t('practice.thisLeg'), legDarts],
@@ -716,7 +720,7 @@ export function PracticeX01() {
   const renderMatchBoard = () => (
     <PracticeBoard
       flash={boardFlash}
-      className={cn('px-3 py-3', botBusy && 'cursor-pointer')}
+      className={cn('gap-2 p-2', botBusy && 'cursor-pointer')}
       onClick={botBusy ? commitBotVisit : undefined}
       title={botBusy ? t('practice.bot.skip') : undefined}
     >
@@ -728,7 +732,7 @@ export function PracticeX01() {
           const visit = lastVisit(p);
           const legDarts = p.current.visits.reduce((sum, v) => sum + v.darts, 0) + p.current.visit.darts.length;
           return (
-            <div key={i} className={cn('flex flex-col items-center gap-1 rounded-lg border bg-muted/40 p-3', isTurn && 'border-primary bg-primary text-primary-foreground shadow-md [&_[data-variant=outline]]:border-current/40 [&_[data-variant=outline]]:text-inherit')}>
+            <div key={i} className={cn('@container flex flex-col items-center gap-1 rounded-lg border bg-muted/40 p-2', isTurn && 'border-primary bg-primary text-primary-foreground shadow-md [&_[data-variant=outline]]:border-current/40 [&_[data-variant=outline]]:text-inherit')}>
               <div className="flex w-full items-center justify-between gap-2">
                 <span className="truncate text-sm font-semibold">{playerName(i)}</span>
                 <Badge variant="secondary" className="tabular-nums">{session.legsWon[i]}</Badge>
@@ -737,10 +741,13 @@ export function PracticeX01() {
               <PracticeLastThrows labels={labels} total={visitTotal(visit.darts)} isBust={visit.isBust} className="min-h-7" />
               <div className={cn('text-xs tabular-nums', isTurn ? 'opacity-85' : 'text-muted-foreground')}>
                 {t('practice.stats.average')} <b className={cn('font-semibold', !isTurn && 'text-foreground')}>{stats.average.toFixed(1)}</b>
-                {' · '}
-                {t('practice.thisLeg')} <b className={cn('font-semibold', !isTurn && 'text-foreground')}>{t(`practice.stats.darts${pluralSuffix(legDarts)}`, { count: legDarts })}</b>
+                {/* Only where it fits on the same line: a phone needs that row
+                    for the keypad, and the two counts differ by a visit at most. */}
+                <span className="hidden @min-[13rem]:inline">
+                  {' · '}
+                  {t('practice.thisLeg')} <b className={cn('font-semibold', !isTurn && 'text-foreground')}>{t(`practice.stats.darts${pluralSuffix(legDarts)}`, { count: legDarts })}</b>
+                </span>
               </div>
-              {isTurn && <Badge variant="secondary" className="mt-1">{t('practice.match.toThrow', { name: playerName(i) })}</Badge>}
             </div>
           );
         })}
@@ -769,6 +776,7 @@ export function PracticeX01() {
 
   return (
     <PracticePlay
+      fit
       onFinish={handleFinishEarly}
       title={`${t('practice.games.x01.title')} · ${metaLeg}`}
       subtitle={isMatch(session)
@@ -801,7 +809,7 @@ export function PracticeX01() {
 
       {isMatch(session) ? renderMatchBoard() : renderSoloBoard()}
 
-      <PracticeKeypad>
+      <PracticeKeypad fill>
         {session.settings.scoringMode === 'dart' ? (
           <DartKeypad
             inputMode={inputMode}

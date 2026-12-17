@@ -11,12 +11,17 @@ export const normalizeTurnTotalInput = (value) => {
   return digitsOnly.replace(/^0+(?=\d)/, '');
 };
 
+// Totals in 0–180 that no three darts can score (every combination of
+// singles, doubles, trebles, 25 and 50 checked).
+const IMPOSSIBLE_TOTALS = new Set([163, 166, 169, 172, 173, 175, 176, 178, 179]);
+
+// A digit that would make an impossible total is dropped: three digits is the
+// most a total has, so 17 → 179 can never become valid by typing more.
 export const appendTurnTotalDigit = (prev, digit) => {
   const next = `${prev}${digit}`;
   if (next.length > 3) return prev;
   const normalized = next.replace(/^0+(?=\d)/, '');
-  const n = normalized === '' ? 0 : Number(normalized);
-  if (!Number.isFinite(n) || n > 180) return prev;
+  if (parseTurnTotal(normalized) === null) return prev;
   return normalized;
 };
 
@@ -25,6 +30,6 @@ export const parseTurnTotal = (input) => {
   if (!input) return 0;
   const n = Number.parseInt(input, 10);
   if (!Number.isFinite(n) || !Number.isInteger(n)) return null;
-  if (n < 0 || n > 180) return null;
+  if (n < 0 || n > 180 || IMPOSSIBLE_TOTALS.has(n)) return null;
   return n;
 };
