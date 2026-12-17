@@ -2,6 +2,7 @@ import { supabase, generateId } from '../lib/supabase.js';
 import { isValidLegDartCount } from '../utils/dartStats.js';
 import { isCricketGame } from '../lib/cricket.js';
 import { fetchAllRows } from '../lib/fetchAllRows.js';
+import { compareLeagueRows, leagueTiebreakers } from '../utils/leagueOrder.js';
 
 // Checkout like "T20+T20+D20" (or a plain number) -> points scored.
 const getCheckoutValue = (checkout) => {
@@ -149,7 +150,7 @@ export const leagueService = {
       // Get tournaments
       const { data: tournaments, error: tournamentsError } = await supabase
         .from('tournaments')
-        .select('id, name, status, created_at, updated_at, season_id, starts_at, venue')
+        .select('id, name, status, created_at, updated_at, season_id, starts_at, venue, league_final')
         .eq('league_id', leagueId)
         .eq('deleted', false)
         .order('created_at', { ascending: false });
@@ -161,7 +162,7 @@ export const leagueService = {
       // Ended seasons with their frozen final tables, newest first
       const { data: seasons, error: seasonsError } = await supabase
         .from('league_seasons')
-        .select('id, name, started_at, ended_at, standings')
+        .select('id, name, started_at, ended_at, standings, podium, b_podium')
         .eq('league_id', leagueId)
         .order('ended_at', { ascending: false });
 
@@ -172,12 +173,29 @@ export const leagueService = {
       // Get leaderboard
       const leaderboard = await this.getLeaderboard(leagueId);
 
+      // Placements of this season's completed Finals (main / B); they decide the podium.
+      const doneFinals = (tournaments || []).filter(tour => tour.league_final && !tour.season_id && tour.status === 'completed');
+      const finalsResults = { main: [], b: [] };
+      if (doneFinals.length > 0) {
+        const { data: finalRows, error: finalsError } = await supabase
+          .from('league_tournament_results')
+          .select('tournament_id, placement, player:players(id, name)')
+          .in('tournament_id', doneFinals.map(tour => tour.id))
+          .order('placement');
+        if (finalsError) console.error('Error fetching league finals results:', finalsError);
+        (finalRows || []).forEach(row => {
+          const kind = doneFinals.find(tour => tour.id === row.tournament_id).league_final;
+          finalsResults[kind]?.push({ placement: row.placement, player: row.player });
+        });
+      }
+
       return {
         ...this.transformLeague(league),
         members,
         tournaments: (tournaments || []).map(tour => ({ ...tour, startsAt: tour.starts_at })),
         seasons: seasons || [],
-        leaderboard
+        leaderboard,
+        finalsResults
       };
     } catch (error) {
       console.error('Error fetching league:', error);
@@ -503,13 +521,10 @@ export const leagueService = {
         };
       });
 
-      mapped.sort((a, b) => {
-        if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints;
-        const aDiff = a.legsWon - a.legsLost;
-        const bDiff = b.legsWon - b.legsLost;
-        if (bDiff !== aDiff) return bDiff - aDiff;
-        return b.legsWon - a.legsWon;
-      });
+      // The manager's tiebreakers after points (defaults to leg difference, legs won).
+      const { data: rulesRow } = await supabase.from('leagues').select('scoring_rules').eq('id', leagueId).maybeSingle();
+      const tiebreakers = leagueTiebreakers(rulesRow?.scoring_rules);
+      mapped.sort((a, b) => compareLeagueRows(a, b, tiebreakers));
 
       return mapped;
     } catch (error) {
@@ -959,6 +974,14 @@ export const leagueService = {
     const { data, error } = await supabase.rpc('refresh_league_leaderboard', { l_id: leagueId });
     if (error) throw error;
     if (!data?.success) throw new Error(`refresh_league_leaderboard failed: ${data?.error || 'unknown'}`);
+  },
+
+  // Mark a current-season round as the Finals Night ('main'), B Final ('b') or a
+  // normal round (null). Throws with .code = the RPC's error (e.g. 'already_exists').
+  async setLeagueFinal(tournamentId, kind) {
+    const { data, error } = await supabase.rpc('set_league_final', { t_id: tournamentId, kind });
+    if (error) throw error;
+    if (!data?.success) throw Object.assign(new Error(`set_league_final: ${data?.error}`), { code: data?.error });
   },
 
   // Full leaderboard update: recalculate all results and update cache

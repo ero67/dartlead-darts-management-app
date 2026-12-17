@@ -438,6 +438,11 @@ function AppContent() {
       navigate(`/tournament/${tournamentData.id}`);
     } catch (error) {
       console.error('Error creating tournament:', error);
+      // One Finals of each kind per season (unique index): nothing was saved, stay on the form.
+      if (tournamentData.leagueFinal && error?.code === '23505') {
+        toast.error(t('leagues.finalsAlreadyExists'));
+        return;
+      }
       // Still proceed to management view even if Supabase fails
       navigate(`/tournament/${tournamentData.id}`);
     }
@@ -490,10 +495,10 @@ function AppContent() {
   const handleSelectLeague = (league) => navigate(`/league/${league.id}`);
 
   // With sourceTournamentId: "Create next round", prefilled from that round.
-  const handleCreateTournamentFromLeague = (league, sourceTournamentId) => {
+  const handleCreateTournamentFromLeague = (league, sourceTournamentId, { finals } = {}) => {
     navigate(sourceTournamentId
       ? cloneTournamentPath(sourceTournamentId, league.id)
-      : `/create-tournament?leagueId=${league.id}`);
+      : `/create-tournament?leagueId=${league.id}${finals ? `&finals=${finals}` : ''}`);
   };
 
 

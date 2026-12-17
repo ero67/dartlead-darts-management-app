@@ -601,6 +601,51 @@ export function LeagueDetail({ leagueId, onBack, onCreateTournament, onSelectTou
     }
   };
 
+  // Format and table order each save their own fields of scoring_rules.
+  const handleSaveScoringRules = async (patch) => {
+    const leagueId = currentLeague.id;
+    const countsChanged = 'finalsCountInTable' in patch
+      && Boolean(patch.finalsCountInTable) !== Boolean(currentLeague.scoringRules?.finalsCountInTable);
+    try {
+      await updateLeague(leagueId, {
+        scoring_rules: { ...currentLeague.scoringRules, ...patch }
+      });
+      toast.success(t('leagues.formatSaved'));
+    } catch (error) {
+      console.error('Error saving league rules:', error);
+      toast.error(t('leagues.formatSaveFailed'));
+      return;
+    }
+    // Finals points in or out of the table: rescore so the database re-decides them.
+    if (countsChanged) await recalculateAfterFinalsChange(leagueId);
+  };
+
+  const recalculateAfterFinalsChange = async (leagueId) => {
+    try {
+      await refreshLeaderboard(leagueId);
+      invalidateStats();
+    } catch (error) {
+      console.error('Error recalculating after a Finals change:', error);
+      toast.error(t('leagues.finalsRecalcFailed'));
+    }
+  };
+
+  // Mark a current-season round as Finals Night / B Final, or back as a normal round.
+  const handleSetLeagueFinal = async (tournament, kind) => {
+    if ((tournament.league_final || null) === kind) return;
+    const leagueId = currentLeague.id;
+    try {
+      await leagueService.setLeagueFinal(tournament.id, kind);
+    } catch (error) {
+      console.error('Error changing the round kind:', error);
+      toast.error(t(error.code === 'already_exists' ? 'leagues.finalsAlreadyExists' : 'leagues.roundKindFailed'));
+      return;
+    }
+    await selectLeague(leagueId);
+    await recalculateAfterFinalsChange(leagueId);
+    toast.success(t('leagues.roundKindSaved'));
+  };
+
   const handleResetTournamentDefaults = () => {
     setTournamentDefaults(DEFAULT_TOURNAMENT_SETTINGS);
   };
@@ -848,6 +893,7 @@ export function LeagueDetail({ leagueId, onBack, onCreateTournament, onSelectTou
             onSelectTournamentToLink={handleSelectTournamentToLink}
             onLinkTournament={handleLinkTournament}
             onUnlinkTournament={handleUnlinkTournament}
+            onSetLeagueFinal={handleSetLeagueFinal}
           />
         </TabsContent>
 
@@ -919,6 +965,7 @@ export function LeagueDetail({ leagueId, onBack, onCreateTournament, onSelectTou
               onTogglePublic={handleTogglePublic}
               onLogoChange={handleLogoChange}
               isSavingLogo={isSavingLogo}
+              onSaveScoringRules={handleSaveScoringRules}
             />
           </TabsContent>
         )}

@@ -10,6 +10,7 @@ import { leagueService } from '../services/leagueService';
 import { ScorersPanel } from './ScorersPanel';
 import { RefreshButton } from './RefreshButton';
 import { StatusBadge } from './shared/StatusBadge';
+import { FinalsNightBand } from './shared/FinalsNightBadge';
 import { TournamentCrumbs } from './tournament/TournamentCrumbs';
 import { RoundSchedule } from './shared/RoundSchedule';
 import { PlayersSection } from './registration/PlayersSection';
@@ -606,6 +607,7 @@ export function TournamentRegistration({ tournament, onBack, onDeleteTournament 
         <TournamentCrumbs tournament={tournament} onBack={onBack} backLabel={t('registration.backToTournaments')} />
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-1">
+            <FinalsNightBand kind={tournament.leagueFinal} className="mb-2" />
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-semibold tracking-tight">{tournament.name}</h1>
               <StatusBadge status="open_for_registration" t={t} />
