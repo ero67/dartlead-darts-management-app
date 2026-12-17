@@ -5,6 +5,8 @@ import { supabase } from '../lib/supabase';
 import { tournamentService, matchService } from '../services/tournamentService';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useKeepScreenAwake } from '../hooks/useKeepScreenAwake';
+import { refreshChristmasTheme, useChristmasTheme } from '../hooks/useChristmasTheme';
+import { ChristmasTree } from './shared/ChristmasDecor';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -116,6 +118,7 @@ export function TvDisplay() {
   const { id } = useParams();
   const [params] = useSearchParams();
   const { t } = useLanguage();
+  const isChristmas = useChristmasTheme();
   useKeepScreenAwake(true);
 
   // Scale the rem-based layout to the screen; only while this page is shown.
@@ -212,6 +215,12 @@ export function TvDisplay() {
   useEffect(() => {
     const tick = setInterval(() => setNow(new Date()), 15000);
     return () => clearInterval(tick);
+  }, []);
+
+  // A wall screen runs for hours: pick up the admin's Christmas switch without a reload.
+  useEffect(() => {
+    const check = setInterval(refreshChristmasTheme, 60000);
+    return () => clearInterval(check);
   }, []);
 
   // Controls only appear while a mouse moves: nothing on the wall but the night.
@@ -633,7 +642,7 @@ export function TvDisplay() {
                 const qualifies = qualifierIds.has(s.player.id);
                 return (
                   <div key={s.player.id} className={cn(STANDINGS_COLS, 'rounded-md tabular-nums', qualifies && 'bg-primary/15 shadow-[inset_0.3em_0_0_var(--primary)]')}>
-                    <span className={cn('font-display font-semibold text-muted-foreground', qualifies && 'text-primary')}>{i + 1}</span>
+                    <span className={cn('font-display font-semibold text-muted-foreground', qualifies && 'text-primary', i === 0 && 'xmas-hat')}>{i + 1}</span>
                     <span className="truncate font-semibold">{s.player.name}</span>
                     <span className={playedClass}>{s.matchesPlayed}</span>
                     <span className="text-right">{s.matchesWon}</span>
@@ -673,7 +682,7 @@ export function TvDisplay() {
               <p className="py-6 text-center text-xl text-muted-foreground">—</p>
             ) : b.rows.map((r, i) => (
               <div key={r.player?.id || i} className={cn('grid grid-cols-[1.5ch_minmax(0,1fr)_auto] items-baseline gap-x-4 text-xl leading-snug tv:text-[1.75rem]', isSplit && 'tv:text-[1.5rem]', i === 0 && cn('font-semibold', isSplit ? 'tv:text-[2rem]' : 'tv:text-[2.375rem]'))}>
-                <span className={cn('font-display text-muted-foreground', i === 0 && 'text-primary')}>{i + 1}</span>
+                <span className={cn('font-display text-muted-foreground', i === 0 && 'xmas-hat text-primary')}>{i + 1}</span>
                 <span className="truncate">{r.player?.name || t('common.unknown')}</span>
                 <span className="font-display tabular-nums">{r.value}</span>
               </div>
@@ -695,7 +704,7 @@ export function TvDisplay() {
       // minmax(0, …): the nowrap names must not widen the column past a phone screen
       <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-8 tv:h-full', showRecords && 'tv:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]')}>
         {pod ? (
-          <div className="flex min-h-0 items-end justify-center gap-6 tv:h-full">
+          <div className="xmas-gifts relative flex min-h-0 items-end justify-center gap-6 tv:h-full">
             {[{ place: 2, players: [pod.second] }, { place: 1, players: [pod.first] }, { place: 3, players: pod.third }].map(({ place, players }) => (
               <div key={place} className="flex h-full w-1/3 min-w-0 flex-col items-center justify-end gap-4">
                 {place === 1 && <Crown className="size-12 text-amber-400 tv:size-[5rem]" />}
@@ -846,6 +855,7 @@ export function TvDisplay() {
             <Maximize2 className="size-5" />
           </Button>
         </div>
+        {isChristmas && <ChristmasTree className="h-9 tv:h-[3.25rem]" />}
         <span className="font-display text-3xl font-semibold text-muted-foreground tv:text-[2.75rem]">{fmtClock(now)}</span>
       </header>
 
@@ -904,7 +914,7 @@ export function TvDisplay() {
         {moment && renderMoment()}
       </main>
 
-      <footer className="flex flex-wrap items-center gap-x-8 gap-y-3 border-t px-4 py-3 tv:h-[5.5rem] tv:flex-nowrap tv:px-0 tv:py-0">
+      <footer className="xmas-snowcap flex flex-wrap items-center gap-x-8 gap-y-3 border-t px-4 py-3 tv:h-[5.5rem] tv:flex-nowrap tv:px-0 tv:py-0">
         {railItems.length > 0 && (
           <>
             <span className="shrink-0 text-lg font-semibold uppercase tracking-wider text-muted-foreground tv:text-[1.25rem]">{t('tv.next')}</span>
@@ -923,6 +933,7 @@ export function TvDisplay() {
           </>
         )}
         <span className="ml-auto flex shrink-0 items-center gap-6 text-base text-muted-foreground tv:text-[1.125rem]">
+          {isChristmas && <span className="font-semibold text-foreground">{t('tv.merryChristmas')}</span>}
           <PartnerStrip variant="tv" />
           <span>dartlead.app</span>
         </span>

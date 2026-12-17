@@ -7,6 +7,7 @@ import { useLiveMatch } from '../contexts/LiveMatchContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { LANGUAGES } from '../lib/languages';
 import { useTheme } from '../contexts/ThemeContext';
+import { useChristmasTheme } from '../hooks/useChristmasTheme';
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent,
   SidebarHeader, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarRail, SidebarTrigger, useSidebar,
@@ -21,6 +22,7 @@ import {
 import { AssistantLogo } from './assistant/AssistantLogo';
 import { DeviceSettings } from './DeviceSettings';
 import { PartnerStrip } from './shared/PartnerStrip';
+import { SantaHat } from './shared/ChristmasDecor';
 import logoIcon from '../assets/logo-icon-128.webp';
 import { getUserDisplayName, getUserInitials } from '../utils/userDisplayName';
 
@@ -34,6 +36,7 @@ export function MobileHeader() {
   const { toggleSidebar, openMobile } = useSidebar();
   const { canUseAssistant, openAssistant } = useAssistant();
   const { t } = useLanguage();
+  const isChristmas = useChristmasTheme();
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background/95 px-2 backdrop-blur lg:hidden">
       <Button variant="outline" className="h-11 gap-2 px-3 text-base" onClick={toggleSidebar} aria-expanded={openMobile}>
@@ -41,7 +44,12 @@ export function MobileHeader() {
         {t('navigation.menu')}
       </Button>
       {/* The assistant pill carries the same target, and two side by side leave no room on a phone. */}
-      {!canUseAssistant && <img src={logoIcon} alt="" className="size-8 rounded-lg object-cover" />}
+      {!canUseAssistant && (
+        <span className="relative shrink-0">
+          <img src={logoIcon} alt="" className="size-8 rounded-lg object-cover" />
+          {isChristmas && <SantaHat className="-top-3 -right-2 size-6 rotate-[18deg]" />}
+        </span>
+      )}
       <span className="text-lg font-semibold">DartLead</span>
       {canUseAssistant && (
         <Button
@@ -65,6 +73,7 @@ export function Navigation({ currentView, onViewChange, tournament }) {
   const { boardNumber } = useLiveMatch();
   const { t, language, changeLanguage } = useLanguage();
   const { isDarkMode, toggleTheme } = useTheme();
+  const isChristmas = useChristmasTheme();
   const { setOpenMobile, state: sidebarState } = useSidebar();
   const toggleLabel = sidebarState === 'collapsed' ? t('navigation.expandSidebar') : t('navigation.collapseSidebar');
   const [showDeviceSettings, setShowDeviceSettings] = useState(false);
@@ -118,7 +127,10 @@ export function Navigation({ currentView, onViewChange, tournament }) {
     <Sidebar collapsible="icon" mobileTitle={t('navigation.menu')}>
       <SidebarHeader>
         <div className="flex items-center gap-2 px-1 py-1 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-0">
-          <img src={logoIcon} alt="DartLead" className="size-8 shrink-0 rounded-lg object-cover" />
+          <span className="relative shrink-0">
+            <img src={logoIcon} alt="DartLead" className="size-8 rounded-lg object-cover" />
+            {isChristmas && <SantaHat className="-top-3 -right-2 size-6 rotate-[18deg]" />}
+          </span>
           <div className="flex min-w-0 flex-1 flex-col group-data-[collapsible=icon]:hidden">
             <span className="truncate text-sm font-semibold leading-tight">DartLead</span>
             {tournament && (

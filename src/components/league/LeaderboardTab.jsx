@@ -62,7 +62,7 @@ export function LeaderboardTab({ league, isManager, isRecalculating, onRecalcula
               key={entry.player?.id || index}
               className={cn('flex-row items-center gap-4 px-5 py-4', index === 0 && 'border-primary/30 bg-primary/5')}
             >
-              <span className={cn('font-display text-5xl font-semibold leading-none', index === 0 ? 'text-primary' : 'text-muted-foreground/60')}>
+              <span className={cn('font-display text-5xl font-semibold leading-none', index === 0 ? 'xmas-hat text-primary' : 'text-muted-foreground/60')}>
                 {index + 1}
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">

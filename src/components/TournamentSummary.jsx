@@ -504,7 +504,7 @@ export function TournamentSummary({ tournament }) {
           {/* Podium */}
           {podium.length > 0 && (
             <CardContent>
-              <ol className="mx-auto grid max-w-2xl grid-cols-3 items-end gap-2 overflow-hidden border-b sm:gap-4">
+              <ol className="xmas-gifts relative mx-auto grid max-w-2xl grid-cols-3 items-end gap-2 overflow-hidden border-b sm:gap-4">
                 {[1, 2, 3].map(place => {
                   const entries = podium.filter(p => p.place === place);
                   if (entries.length === 0) return null;

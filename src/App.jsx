@@ -41,6 +41,8 @@ import { DisplayNameEditor } from './components/DisplayNameEditor';
 import { PracticeBests } from './components/practice/PracticeBests';
 import { loadHistory } from './lib/practiceStorage';
 import { toast } from 'sonner';
+import { ChristmasDecor } from './components/shared/ChristmasDecor';
+import { useChristmasTheme } from './hooks/useChristmasTheme';
 
 // Heavy or role-only screens load on first visit (named exports, so map to default).
 const TournamentCreation = lazy(() => import('./components/TournamentCreation').then(m => ({ default: m.TournamentCreation })));
@@ -377,6 +379,7 @@ function AppContent() {
   const { t } = useLanguage();
   const { user, loading } = useAuth();
   const { isAdmin, canManage, isLeagueManager, canCreateTournaments } = useAdmin();
+  const isChristmas = useChristmasTheme();
   const {
     tournaments,
     currentTournament,
@@ -393,6 +396,13 @@ function AppContent() {
   
   const navigate = useNavigate();
   const location = useLocation();
+
+  // Christmas decorations, never on the scoring screens (match, practice games): nothing moves over the keypad.
+  const showChristmas = isChristmas && !/^\/(match\/|practice\/(?!history))/.test(location.pathname);
+  // The html class lets plain CSS add the touches (snow caps, leader's hat, presents, bauble).
+  useEffect(() => {
+    document.documentElement.classList.toggle('xmas', showChristmas);
+  }, [showChristmas]);
 
   // After a full-page OAuth round trip (Google) the app boots at the origin,
   // so restore the page the player was on before logging in — e.g. a shared
@@ -505,11 +515,14 @@ function AppContent() {
   // TV / wall display: no navigation, no app chrome, its own palette.
   if (location.pathname.startsWith('/tv/')) {
     return (
-      <Suspense fallback={<LoadingState />}>
-        <Routes>
-          <Route path="/tv/:id" element={<TvDisplay />} />
-        </Routes>
-      </Suspense>
+      <>
+        {showChristmas && <ChristmasDecor size="tv" />}
+        <Suspense fallback={<LoadingState />}>
+          <Routes>
+            <Route path="/tv/:id" element={<TvDisplay />} />
+          </Routes>
+        </Suspense>
+      </>
     );
   }
 
@@ -521,6 +534,7 @@ function AppContent() {
     >
       <OfflineBanner />
       <Toaster />
+      {showChristmas && <ChristmasDecor />}
       <ConfirmDialogHost labels={{ confirm: t('common.yes'), cancel: t('common.cancel') }} />
       <AssistantChat />
 
