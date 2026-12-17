@@ -42,7 +42,7 @@ import { PracticeBests } from './components/practice/PracticeBests';
 import { loadHistory } from './lib/practiceStorage';
 import { toast } from 'sonner';
 import { ChristmasDecor } from './components/shared/ChristmasDecor';
-import { useChristmasTheme } from './hooks/useChristmasTheme';
+import { useChristmasSnow, useChristmasTheme } from './hooks/useChristmasTheme';
 
 // Heavy or role-only screens load on first visit (named exports, so map to default).
 const TournamentCreation = lazy(() => import('./components/TournamentCreation').then(m => ({ default: m.TournamentCreation })));
@@ -380,6 +380,7 @@ function AppContent() {
   const { user, loading } = useAuth();
   const { isAdmin, canManage, isLeagueManager, canCreateTournaments } = useAdmin();
   const isChristmas = useChristmasTheme();
+  const isSnowing = useChristmasSnow();
   const {
     tournaments,
     currentTournament,
@@ -516,7 +517,7 @@ function AppContent() {
   if (location.pathname.startsWith('/tv/')) {
     return (
       <>
-        {showChristmas && <ChristmasDecor size="tv" />}
+        {showChristmas && <ChristmasDecor size="tv" snow={isSnowing} />}
         <Suspense fallback={<LoadingState />}>
           <Routes>
             <Route path="/tv/:id" element={<TvDisplay />} />
@@ -534,7 +535,7 @@ function AppContent() {
     >
       <OfflineBanner />
       <Toaster />
-      {showChristmas && <ChristmasDecor />}
+      {showChristmas && <ChristmasDecor snow={isSnowing} />}
       <ConfirmDialogHost labels={{ confirm: t('common.yes'), cancel: t('common.cancel') }} />
       <AssistantChat />
 

@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { LoadingState } from './shared/LoadingState';
 import { refreshChristmasTheme } from '../hooks/useChristmasTheme';
@@ -27,11 +29,10 @@ export function ChristmasThemeSettings() {
       });
   }, []);
 
-  const handleChange = async (next) => {
-    if (!next || next === settings.christmas_audience) return;
+  const save = async (changes) => {
     setIsSaving(true);
     try {
-      setSettings(await themeService.updateSettings({ christmas_audience: next }));
+      setSettings(await themeService.updateSettings(changes));
       refreshChristmasTheme();
       toast.success('Christmas theme saved');
     } catch (error) {
@@ -39,6 +40,10 @@ export function ChristmasThemeSettings() {
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleAudienceChange = (next) => {
+    if (next && next !== settings.christmas_audience) save({ christmas_audience: next });
   };
 
   if (settings === undefined) return <LoadingState />;
@@ -56,7 +61,7 @@ export function ChristmasThemeSettings() {
           type="single"
           variant="outline"
           value={settings.christmas_audience}
-          onValueChange={handleChange}
+          onValueChange={handleAudienceChange}
           disabled={isSaving}
           aria-label="Christmas theme visibility"
           className="justify-start"
@@ -66,6 +71,16 @@ export function ChristmasThemeSettings() {
           ))}
         </ToggleGroup>
         <p className="text-sm text-muted-foreground">{audience?.hint}</p>
+        <Label htmlFor="christmas-snow" className="mt-4 cursor-pointer gap-3 font-normal">
+          <Switch
+            id="christmas-snow"
+            checked={settings.christmas_snow}
+            onCheckedChange={(checked) => save({ christmas_snow: checked })}
+            disabled={isSaving}
+          />
+          Falling snow
+        </Label>
+        <p className="text-sm text-muted-foreground">Off keeps the lights, hats and the rest; only the falling flakes stop.</p>
       </CardContent>
     </Card>
   );

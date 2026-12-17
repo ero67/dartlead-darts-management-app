@@ -6,9 +6,10 @@ import { themeService } from '../services/themeService';
 // pattern as useActivePartner): an admin who signs in gets the "admins only" preview.
 const cache = new Map();
 const listeners = new Set();
+const NONE = { isOn: false, snow: false };
 
 const load = (key) => {
-  if (!cache.has(key)) cache.set(key, themeService.isChristmasOn());
+  if (!cache.has(key)) cache.set(key, themeService.getChristmas());
   return cache.get(key);
 };
 
@@ -18,11 +19,10 @@ export function refreshChristmasTheme() {
   listeners.forEach((notify) => notify());
 }
 
-// True when this user should see the Christmas decorations (false while loading or on error).
-export function useChristmasTheme() {
+function useChristmasSettings() {
   const { user } = useAuth();
   const key = user?.id ?? 'anon';
-  const [state, setState] = useState({ key: null, isOn: false });
+  const [state, setState] = useState({ key: null, settings: NONE });
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -33,12 +33,23 @@ export function useChristmasTheme() {
 
   useEffect(() => {
     let cancelled = false;
-    load(key).then((isOn) => {
-      if (!cancelled) setState({ key, isOn });
+    load(key).then((settings) => {
+      if (!cancelled) setState({ key, settings });
     });
     return () => { cancelled = true; };
   }, [key, version]);
 
   // Never show the previous user's answer while the new one loads.
-  return state.key === key && state.isOn;
+  return state.key === key ? state.settings : NONE;
+}
+
+// True when this user should see the Christmas decorations (false while loading or on error).
+export function useChristmasTheme() {
+  return useChristmasSettings().isOn;
+}
+
+// True when the falling snow is on too (the admin can turn it off separately).
+export function useChristmasSnow() {
+  const { isOn, snow } = useChristmasSettings();
+  return isOn && snow;
 }

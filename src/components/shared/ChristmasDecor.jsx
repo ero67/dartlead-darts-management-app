@@ -3,15 +3,17 @@ import { cn } from '@/lib/utils';
 
 const BULB_COLORS = ['#ef4444', '#facc15', '#22c55e', '#3b82f6'];
 const SIZES = {
-  app: { bulbs: 24, flakes: 24, bulb: 'h-2.5 w-1.5', wire: 'h-4' },
-  tv: { bulbs: 32, flakes: 40, bulb: 'h-4 w-2.5', wire: 'h-7' },
+  // Flakes halved on 2026-12-18 (24 / 40 felt too busy).
+  app: { bulbs: 24, flakes: 12, bulb: 'h-2.5 w-1.5', wire: 'h-4' },
+  tv: { bulbs: 32, flakes: 20, bulb: 'h-4 w-2.5', wire: 'h-7' },
 };
 
 // Fairy lights along the top edge and light snowfall over the page. Purely decorative:
 // never takes a tap, hidden from screen readers, and still for reduced motion (tailwind.css).
-export function ChristmasDecor({ size = 'app' }) {
+// `snow` false: everything but the falling flakes (the admin's separate snow switch).
+export function ChristmasDecor({ size = 'app', snow = true }) {
   const s = SIZES[size];
-  const flakes = useMemo(() => Array.from({ length: s.flakes }, () => {
+  const flakes = useMemo(() => Array.from({ length: snow ? s.flakes : 0 }, () => {
     const duration = 9 + Math.random() * 9;
     return {
       left: `${Math.random() * 100}%`,
@@ -21,7 +23,7 @@ export function ChristmasDecor({ size = 'app' }) {
       delay: `${-Math.random() * duration}s`,
       drift: `${(Math.random() - 0.5) * 80}px`,
     };
-  }), [s.flakes]);
+  }), [s.flakes, snow]);
 
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 overflow-hidden">
