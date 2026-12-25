@@ -11,7 +11,7 @@
 export const DART_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25, 0];
 export const INPUT_MODES = ['single', 'double', 'triple'];
 export const SCORING_MODES = ['dart', 'turnTotal'];
-export const STARTING_SCORES = [501, 301, 170, 121];
+export const STARTING_SCORES = [701, 501, 301];
 
 const UNDO_LIMIT = 300;
 
@@ -48,6 +48,41 @@ export const displayLabel = (label) => {
 };
 
 export const isBustScore = (remainingAfter) => remainingAfter < 0 || remainingAfter === 1;
+
+/**
+ * Checkout attempts in ONE visit — the denominator of the checkout percentage.
+ *
+ * Dart by dart we can count it the way the PDC does: every dart thrown while
+ * the remaining score can be finished with that single dart is a dart at a
+ * double. The visit ends on a checkout or a bust, so darts after that don't
+ * count.
+ *
+ * A 3-dart total says nothing about the individual darts, so a visit that
+ * started on a finishable score (2–170, not a bogey number) counts as one
+ * attempt — the definition scoring apps without dart-by-dart input use.
+ *
+ * @param {number} turnStartScore - the player's score before the visit
+ * @param {Array} darts - the visit's dart entries ({ value, isTurnTotal? })
+ * @returns {number}
+ */
+export const visitCheckoutAttempts = (turnStartScore, darts) => {
+  const start = Number(turnStartScore);
+  if (!Number.isFinite(start)) return 0;
+  if (!Array.isArray(darts) || darts.length === 0) return 0;
+
+  if (darts.length === 1 && darts[0]?.isTurnTotal) {
+    return isFinishable(start) ? 1 : 0;
+  }
+
+  let remaining = start;
+  let attempts = 0;
+  for (const dart of darts) {
+    if (isOneDartOut(remaining)) attempts += 1;
+    remaining -= Number(dart?.value) || 0;
+    if (remaining === 0 || isBustScore(remaining)) break;
+  }
+  return attempts;
+};
 
 const newLeg = (startingScore) => ({
   startRemaining: startingScore,
@@ -300,8 +335,8 @@ export const computeStats = (state) => {
   const tons = scored.filter(v => v.score >= 100 && v.score < 140).length;
   const highestVisit = scored.reduce((max, v) => Math.max(max, v.score), 0);
 
-  // A checkout attempt is a visit started on a finishable score.
-  const checkoutAttempts = allVisits.filter(v => isFinishable(v.startRemaining)).length;
+  // Darts thrown at a double, counted as in tournament matches.
+  const checkoutAttempts = allVisits.reduce((sum, v) => sum + visitCheckoutAttempts(v.startRemaining, v.dartsList), 0);
   const checkoutsHit = checkoutLegs.length;
   const checkoutPercent = checkoutAttempts > 0 ? (checkoutsHit / checkoutAttempts) * 100 : null;
 
@@ -322,6 +357,8 @@ export const computeStats = (state) => {
     checkoutAttempts,
     checkoutsHit,
     checkoutPercent: checkoutPercent === null ? null : round1(checkoutPercent),
+    // Sessions without this mark counted visits; the two do not compare.
+    checkoutCounting: 'darts',
     bestLegDarts,
     highestCheckout,
     busts

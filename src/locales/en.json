@@ -62,7 +62,7 @@
     "welcomePlayer": "Welcome, {{name}}",
     "playerIntro": "Practice on your own, follow tournaments and leagues, and keep your profile up to date.",
     "practiceTitle": "Free practice",
-    "practiceDesc": "Solo X01 with averages, checkout rate and history on this device.",
+    "practiceDesc": "Solo X01 with averages, checkout rate and history.",
     "practiceCta": "Start practicing",
     "continueSession": "Continue session",
     "liveNow": "Live now",
@@ -1435,8 +1435,10 @@
     "fiveMarkVisits": "5+ mark visits"
   },
   "practice": {
+    "replaceConfirm": "Start new game",
+    "replaceActive": "You have an unfinished {{game}} session. Starting a new game discards it.",
     "title": "Practice",
-    "subtitle": "Train on your own. Results stay on this device.",
+    "subtitle": "Train on your own, against a friend or a bot.",
     "savedLocally": "Sessions are saved on this device.",
     "resumeTitle": "Session in progress",
     "resume": "Resume",
@@ -1451,7 +1453,7 @@
       },
       "checkout": {
         "title": "Checkout trainer",
-        "desc": "Random finishes from 2 to 170. Hit rate per number.",
+        "desc": "Random finishes from 2 to 170. Track your hit rate.",
         "short": "CO"
       },
       "oneTwentyOne": {
@@ -1471,6 +1473,8 @@
       }
     },
     "setup": {
+      "randomStarts": "Random start",
+      "starterRandom": "Random",
       "title": "New X01 session",
       "startingScore": "Starting score",
       "custom": "Custom",
@@ -1559,6 +1563,8 @@
     "changeSettings": "Change settings",
     "backToPractice": "Back to practice",
     "history": {
+      "confirmDeleteCloud": "Delete this session from this device and your account?",
+      "confirmDelete": "Delete this session?",
       "title": "Practice history",
       "empty": "No sessions yet",
       "emptyHint": "Finish a session and it will show up here.",
@@ -1583,11 +1589,13 @@
     "legWonFew": "Leg won in {{count}} darts",
     "legWonMany": "Leg won in {{count}} darts",
     "checkout": {
+      "finishedIn": "Checked out in",
+      "inOneDart": "dart",
       "setup": {
         "title": "New checkout session",
         "range": "Finishes",
         "attempts": "Attempts",
-        "note": "Type your three-dart total. Land exactly on the target and you pick how many darts it took — and whether it was a double or a bust.",
+        "note": "After your three darts, tap how it ended.",
         "subtitle": "Random finishes, one three-dart visit each.",
         "rangeHint": "Which finishes the trainer draws from.",
         "attemptsHint": "How many finishes before the summary."
@@ -1619,24 +1627,19 @@
         "bestStreak": "Best streak",
         "hardest": "Hardest finishes"
       },
-      "lastAttempt": "Last: {{target}}",
       "dialogHit": "Counts as a finish",
       "dialogBust": "No double — attempt missed",
       "lastAttemptLabel": "Last attempt"
     },
     "oneTwentyOne": {
-      "rules": "Check out the target within three visits (nine darts). Make it and the target goes up by one; miss and it drops by one — never below the target you started on.",
+      "rules": "Check out the target within three visits (nine darts). Make it and the target goes up by five; miss and it goes down by five.",
       "setup": {
         "title": "New 121 session",
         "startTarget": "Starting target",
         "rounds": "Rounds",
-        "onFail": "After a miss",
-        "onFail_down": "Drop one",
-        "onFail_stay": "Stay",
         "subtitle": "Nine darts at the target, then it moves.",
-        "startTargetHint": "Also the floor: the target never drops below it.",
-        "roundsHint": "How many rounds before the summary.",
-        "onFailHint": "Dropping one never goes below {{target}}."
+        "startTargetHint": "The target of the first round.",
+        "roundsHint": "How many rounds before the summary."
       },
       "round": "Round {{current}}",
       "roundOf": "Round {{current}} / {{total}}",
@@ -1660,12 +1663,12 @@
       }
     },
     "aroundTheClock": {
-      "rules": "Hit 1 to 20 in order, then the bull. Fewest darts and fastest time wins.",
+      "rules": "Hit 1 to 20 in order, then the bull. Fewest darts wins. The clock pauses after a minute without a dart.",
       "setup": {
         "title": "New Around the Clock",
         "mode": "Segments",
         "includeBull": "Finish on the bull",
-        "subtitle": "1 to 20 in order, against the clock.",
+        "subtitle": "1 to 20 in order, in as few darts as you can.",
         "modeHint": "Which segment counts as a hit."
       },
       "modes": {
@@ -1687,6 +1690,7 @@
       "hitCount": "{{hit}} / {{total}} hit"
     },
     "bests": {
+      "strongestBot": "Strongest bot beaten",
       "title": "Personal bests",
       "profileTitle": "Practice",
       "openPractice": "Open practice",
@@ -1697,8 +1701,7 @@
       "bestHitRate": "Best hit rate",
       "fewestDarts": "Fewest darts",
       "fastestTime": "Fastest time",
-      "bestMpr": "Best MPR",
-      "mostLegs": "Most legs won"
+      "bestMpr": "Best MPR"
     },
     "sync": {
       "signInTitle": "Keep your history",
@@ -1836,6 +1839,7 @@
         "points": "Points",
         "hitPercent": "Checkout hit rate",
         "successPercent": "121 success rate",
+        "highestSuccess": "Highest 121 target made",
         "avgDartsPerTarget": "Darts per target",
         "mpr": "MPR",
         "wins": "Wins",

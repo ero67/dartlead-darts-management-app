@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Play, Trash2, Smartphone, Cloud, CloudOff, RefreshCw, LogIn } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -72,7 +72,7 @@ const GAME_PREVIEWS = {
   ),
   oneTwentyOne: (
     <div className="flex h-full items-end gap-1.5 px-4 py-3">
-      {[['121', 'h-6 bg-primary/70'], ['122', 'h-9 bg-primary/70'], ['123', 'h-12 bg-primary'], ['124', 'h-15 border border-dashed']].map(([n, bar], i) => (
+      {[['121', 'h-6 bg-primary/70'], ['126', 'h-9 bg-primary/70'], ['131', 'h-12 bg-primary'], ['136', 'h-15 border border-dashed']].map(([n, bar], i) => (
         <span key={n} className="flex flex-1 flex-col items-center gap-1">
           <span className={cn('font-display text-sm font-semibold', i === 2 ? 'text-foreground' : i === 3 ? 'text-muted-foreground/60' : 'text-primary')}>{n}</span>
           <span className={cn('w-full rounded-t', bar)} />
@@ -114,20 +114,23 @@ const GAME_PREVIEWS = {
 // players, is mirrored to their account (practiceService).
 export function PracticeHome() {
   const { t, language } = useLanguage();
-  const { user } = useAuth();
+  const { user, accountId } = useAuth();
   const { isOnline } = useOffline();
   const navigate = useNavigate();
   const [active, setActive] = useState(() => loadActiveSession());
   const [discarded, setDiscarded] = useState(null);
-  const [history, setHistory] = useState(() => loadHistory());
+  const [history, setHistory] = useState(() => loadHistory(accountId));
   const [syncState, setSyncState] = useState('idle'); // idle | syncing | ok | error
-  const pending = countPendingSync();
+  const pending = countPendingSync(accountId);
+
+  const shownAccount = useRef(accountId);
 
   const runSync = useCallback(async () => {
     if (!user?.id || !isOnline) return;
     setSyncState('syncing');
     try {
       const merged = await practiceService.sync(user.id);
+      if (shownAccount.current !== user.id) return; // signed out or switched meanwhile
       setHistory(merged);
       setSyncState('ok');
     } catch (error) {
@@ -136,6 +139,11 @@ export function PracticeHome() {
     }
   }, [user?.id, isOnline]);
 
+  // The account can load after the page does.
+  useEffect(() => {
+    shownAccount.current = accountId;
+    setHistory(loadHistory(accountId));
+  }, [accountId]);
   useEffect(() => { runSync(); }, [runSync]);
 
   const activeGame = active ? PRACTICE_GAMES.find(g => g.id === active.game) : null;

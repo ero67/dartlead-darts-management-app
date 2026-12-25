@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Crosshair, Repeat } from 'lucide-react';
+import { ArrowLeft, Crosshair, Repeat } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { TurnTotalKeypad } from '../scoring/TurnTotalKeypad';
-import { CheckoutDialog } from '../scoring/CheckoutDialog';
 import {
   PracticeScreenHeader, PracticeChips, PracticeSummary, PracticeHardestList,
   PracticeSetup, PracticeField, PracticePlay, PracticeBoard, PracticeBoardLabel,
@@ -10,13 +8,12 @@ import {
 } from './PracticeShared';
 import { stripWindow } from './practiceView';
 import {
-  createCheckoutTrainer, applyVisitTotal, undo, canUndo, liveRemaining, computeStats,
+  createCheckoutTrainer, applyAttempt, minDartsToFinish, undo, canUndo, computeStats,
   CHECKOUT_RANGES, ATTEMPT_OPTIONS
 } from '../../lib/checkoutTrainer';
-import { describeSession, formatDuration, pluralSuffix } from '../../lib/practiceGames';
+import { describeSession, describeSetup, formatDuration, pluralSuffix } from '../../lib/practiceGames';
 import { usePracticeSession } from '../../hooks/usePracticeSession';
 import { useKeepScreenAwake } from '../../hooks/useKeepScreenAwake';
-import { useOnScreenKeypad } from '../../hooks/useOnScreenKeypad';
 import { hapticTap, hapticBust, hapticLegWon } from '../../lib/haptics';
 import { cn } from '@/lib/utils';
 import checkoutData from '../../data/checkouts.json';
@@ -24,28 +21,25 @@ import checkoutData from '../../data/checkouts.json';
 const GAME = 'checkout';
 const FLASH_MS = 800;
 const RANGE_KEYS = Object.keys(CHECKOUT_RANGES);
-const DEFAULT_SETTINGS = { range: 'all', min: 2, max: 170, oneDartOnly: false, attemptsTarget: 20 };
+const DEFAULT_SETTINGS = { range: 'low', min: 2, max: 60, oneDartOnly: false, attemptsTarget: 20 };
 
 const rangeToSettings = (range) => ({ range, ...CHECKOUT_RANGES[range], oneDartOnly: Boolean(CHECKOUT_RANGES[range].oneDartOnly) });
 
 const sanitize = (saved) => {
   if (!saved || typeof saved !== 'object') return DEFAULT_SETTINGS;
-  const range = RANGE_KEYS.includes(saved.range) ? saved.range : 'all';
+  const range = RANGE_KEYS.includes(saved.range) ? saved.range : DEFAULT_SETTINGS.range;
   const attemptsTarget = saved.attemptsTarget === null || ATTEMPT_OPTIONS.includes(saved.attemptsTarget)
     ? saved.attemptsTarget : DEFAULT_SETTINGS.attemptsTarget;
   return { ...rangeToSettings(range), attemptsTarget };
 };
 
-// Checkout trainer: one three-dart total per attempt. A total that lands
-// exactly on the target opens the checkout dialog, which is the only way the
-// trainer can tell a finish on a double from a bust.
+const KEY = 'flex min-h-14 items-center justify-center gap-2 rounded-lg border bg-card text-base font-semibold transition-colors disabled:pointer-events-none disabled:opacity-40';
+
+// Checkout trainer: throw a visit at the target, then tap how it ended.
 export function PracticeCheckout() {
   const { t } = useLanguage();
-  const isOnScreenKeypad = useOnScreenKeypad();
   const { session, setSession, settings, setSettings, summary, setSummary, start, finish, discard } =
     usePracticeSession(GAME, { defaultSettings: DEFAULT_SETTINGS, sanitize, computeStats });
-  const [turnTotalInput, setTurnTotalInput] = useState('');
-  const [pendingCheckout, setPendingCheckout] = useState(null);
   const [flash, setFlash] = useState(null); // { type: 'hit' | 'miss' | 'bust', darts }
   const flashTimer = useRef(null);
 
@@ -65,26 +59,14 @@ export function PracticeCheckout() {
     if (outcome === 'hit') { hapticLegWon(); showFlash({ type: 'hit', darts: state.attempts.at(-1).dartsUsed }); }
     else if (outcome === 'bust') { hapticBust(); showFlash({ type: 'bust' }); }
     else if (outcome === 'miss') { hapticBust(); showFlash({ type: 'miss' }); }
-    setSession(state);
-    if (state.finishedAt) setTimeout(() => finish(state), FLASH_MS);
+    if (state.finishedAt) finish(state, FLASH_MS);
+    else setSession(state);
   };
 
-  const handleTurnTotal = (total) => {
+  const handleAttempt = (outcome, dartsUsed) => {
     if (!session || flash) return;
     hapticTap();
-    // Landing on the target: ask how many darts, and whether it was a double.
-    if (liveRemaining(session) - total === 0) {
-      setPendingCheckout({ total, dartsUsed: 3, finishedOnDouble: true });
-      return;
-    }
-    setTurnTotalInput('');
-    handleOutcome(applyVisitTotal(session, total, { finishedOnDouble: false }));
-  };
-
-  const handleConfirmCheckout = (p) => {
-    setPendingCheckout(null);
-    setTurnTotalInput('');
-    handleOutcome(applyVisitTotal(session, p.total, { dartsUsed: p.dartsUsed, finishedOnDouble: p.finishedOnDouble }));
+    handleOutcome(applyAttempt(session, outcome, dartsUsed));
   };
 
   const handleUndo = () => {
@@ -99,7 +81,6 @@ export function PracticeCheckout() {
     finish({ ...session, finishedAt: Date.now() });
   };
 
-  const rangeLabel = (s) => (s.range === 'doubles' ? t('practice.checkout.ranges.doubles') : `${s.min}–${s.max}`);
   const outcomeLabel = (a) => (a.hit
     ? t(`practice.checkout.hit${pluralSuffix(a.dartsUsed)}`, { count: a.dartsUsed })
     : a.bust ? t('practice.bust') : t('practice.checkout.miss'));
@@ -109,7 +90,7 @@ export function PracticeCheckout() {
     const pct = (v) => (v === null || v === undefined ? t('practice.noStats') : `${v.toFixed(0)}%`);
     return (
       <PracticeSummary
-        subtitle={`${t('practice.games.checkout.title')} · ${rangeLabel(summary.settings)}`}
+        subtitle={`${t('practice.games.checkout.title')} · ${describeSetup(GAME, summary.settings, t)}`}
         meta={formatDuration(summary.startedAt, summary.finishedAt)}
         cards={[
           [t('practice.checkout.stats.hitRate'), pct(s.hitPercent), `${s.hits}/${s.attempts}`],
@@ -149,7 +130,7 @@ export function PracticeCheckout() {
             icon={Crosshair}
             label={t('practice.checkout.setup.range')}
             hint={t('practice.checkout.setup.rangeHint')}
-            value={rangeLabel(settings)}
+            value={describeSetup(GAME, settings, t)}
           >
             <PracticeChips
               options={RANGE_KEYS}
@@ -179,9 +160,9 @@ export function PracticeCheckout() {
   }
 
   const stats = computeStats(session);
-  const remaining = liveRemaining(session);
+  const { target } = session.current;
   const attemptNumber = session.attempts.length + 1;
-  const suggestion = checkoutData[String(remaining)];
+  const suggestion = checkoutData[String(target)];
   const lastAttempt = session.attempts.at(-1);
   const attemptText = session.settings.attemptsTarget === null
     ? t('practice.checkout.attempt', { current: attemptNumber })
@@ -207,23 +188,11 @@ export function PracticeCheckout() {
       title={`${t('practice.games.checkout.title')} · ${attemptText}`}
       subtitle={<>{t('practice.checkout.stats.hitRate')} <b>{stats.hitPercent === null ? t('practice.noStats') : `${stats.hitPercent.toFixed(0)}%`}</b></>}
     >
-      <CheckoutDialog
-        pending={pendingCheckout}
-        onChange={setPendingCheckout}
-        onCancel={() => setPendingCheckout(null)}
-        onConfirm={handleConfirmCheckout}
-        doubleOutHint={t('practice.checkout.dialogHit')}
-        bustHint={t('practice.checkout.dialogBust')}
-      />
-
       <PracticeBoard flash={boardFlash}>
         <div className="flex items-end justify-between gap-3">
           <div className="flex flex-col">
-            <PracticeBoardLabel>
-              {t('practice.checkout.target')} {session.current.target}
-              {remaining !== session.current.target && ` · ${t('practice.remaining')}`}
-            </PracticeBoardLabel>
-            <PracticeBoardValue>{remaining}</PracticeBoardValue>
+            <PracticeBoardLabel>{t('practice.checkout.target')}</PracticeBoardLabel>
+            <PracticeBoardValue>{target}</PracticeBoardValue>
           </div>
           {lastAttempt && (
             <div className="flex flex-col items-end text-right">
@@ -248,15 +217,34 @@ export function PracticeCheckout() {
       <PracticeStrip round cells={dots} label={attemptText} />
 
       <PracticeKeypad>
-        <TurnTotalKeypad
-          value={turnTotalInput}
-          onChange={(next) => { hapticTap(); setTurnTotalInput(next); }}
-          onSubmit={handleTurnTotal}
-          onUndo={handleUndo}
-          canUndo={canUndo(session)}
-          useOnScreenKeypad={isOnScreenKeypad}
-          disabled={flash !== null}
-        />
+        <div className="flex flex-col gap-2 p-3">
+          <span id="checked-out-in" className="text-sm text-muted-foreground">{t('practice.checkout.finishedIn')}</span>
+          <div role="group" aria-labelledby="checked-out-in" className="grid grid-cols-3 gap-2">
+            {[1, 2, 3].map((n) => (
+              <button
+                key={n}
+                type="button"
+                className={cn(KEY, 'border-primary/40 bg-primary/10 text-primary')}
+                onClick={() => handleAttempt('hit', n)}
+                disabled={flash !== null || n < minDartsToFinish(target)}
+              >
+                <span className="font-display text-2xl">{n}</span> {t(n === 1 ? 'practice.checkout.inOneDart' : 'match.checkout.dartUnitMany')}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" className={KEY} onClick={() => handleAttempt('miss')} disabled={flash !== null}>{t('practice.checkout.miss')}</button>
+            <button type="button" className={KEY} onClick={() => handleAttempt('bust')} disabled={flash !== null}>{t('practice.bust')}</button>
+          </div>
+          <button
+            type="button"
+            className={cn(KEY, 'min-h-11 border-destructive/30 bg-destructive/10 font-medium text-destructive')}
+            onClick={handleUndo}
+            disabled={flash !== null || !canUndo(session)}
+          >
+            <ArrowLeft className="size-5" /> {t('match.undo')}
+          </button>
+        </div>
       </PracticeKeypad>
     </PracticePlay>
   );
