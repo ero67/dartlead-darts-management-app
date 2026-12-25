@@ -17,7 +17,8 @@ five games:
 - **Cricket**: against a friend or a bot.
 
 Tap a game, choose its settings on the **New game** screen and press
-**Start**. During a game, **Finish session** ends it early. At the end the
+**Start**. If another game is still unfinished, the app first asks whether to
+discard it (**Start new game**). During a game, **Finish session** ends it early. At the end the
 **Session complete** screen shows the results with **Play again**,
 **Change settings** and **Back to practice**.
 
@@ -33,8 +34,8 @@ history.**); **Undo** right after discarding brings it back.
 
 The **New X01 session** screen has these settings:
 
-- **Starting score**: **501**, **301**, **170**, **121** or **Custom** (any
-  value from 2 to 1001).
+- **Starting score**: **701**, **501**, **301** or **Custom** (any value from 2
+  to 1001; a number outside that range moves to the nearest allowed one).
 - **Opponent**: **Solo** (you against the board), **Second player** (someone
   else scoring on the same device; enter the **Second player's name**) or
   **Bot**.
@@ -43,8 +44,9 @@ The **New X01 session** screen has these settings:
   **First to** 1, 2, 3, 4, 5, 7 or 10 legs.
 - **Scoring**: **Dart by dart** (every dart counted, full checkout statistics)
   or **3-dart total** (type each visit total, faster).
-- **Who starts** (against an opponent): **You**, the opponent, or
-  **Bull-up** (decided at the bull when the match opens).
+- **Who starts** (against an opponent): **You**, the opponent, or, against a
+  second player, **Bull-up** (decided at the bull when the match opens). A bot
+  cannot throw for the bull, so against a bot the third choice is **Random**.
 
 X01 practice uses double out. The **Game preview** shows the chosen settings
 before **Start**.
@@ -82,8 +84,8 @@ Practice X01 uses the same keypads as tournament matches:
   was a double-out or a bust.
 
 The screen shows **Remaining** and the score of **This leg**. In a match
-against an opponent, a leg that goes past 15 visits each can be decided at the
-bull.
+against a second player, a leg that goes past 15 visits each can be decided at
+the bull. Against a bot the leg is played to the end.
 
 ## Practice X01: statistics
 
@@ -93,6 +95,11 @@ nine darts of each leg), **Checkout %**, **180s**, **140+**, **100+**,
 **Busts**, plus a leg-by-leg list. Against an opponent the summary also says
 **Match won** or **Match lost** with the leg score.
 
+With **Dart by dart** scoring, **Checkout %** is the finishes divided by the
+darts thrown at a double, the same as in tournament matches. With **3-dart
+total** every visit that starts on a finishable score counts as one attempt.
+Sessions finished before this rule keep the percentage they were saved with.
+
 ## Checkout trainer
 
 The **Checkout trainer** draws random finishes, one three-dart visit each.
@@ -100,39 +107,40 @@ The **Checkout trainer** draws random finishes, one three-dart visit each.
 Settings on **New checkout session**:
 
 - **Finishes**: **Doubles only** (finishes possible with one dart, 2 to 50),
-  **Low** (2–60), **Mid** (61–100), **High** (101–170) or **All** (2–170).
+  **Low** (2–60, the default), **Mid** (61–100), **High** (101–170) or **All** (2–170).
 - **Attempts**: 10, 20 or 50 finishes before the summary, or **Unlimited**.
 
-For each target, type your three-dart total. If the total lands exactly on the
-target, choose how many darts it took and whether it ended on a double
-(**Counts as a finish**) or was a bust (**No double — attempt missed**).
-Any other total is a miss.
+For each target, throw your visit and tap how it ended: under **Checked out
+in**, **1 dart**, **2 darts** or **3 darts** if you finished on a double,
+otherwise **Missed** or **Bust**. A number of darts that cannot finish the
+target is switched off. **Undo** takes back the last answer.
 
 The summary shows **Hits**, **Hit rate**, **Darts per finish**,
-**Best streak** and **Hardest finishes** (the targets you missed most).
+**Best streak** and **Hardest finishes** (the targets you missed at least
+twice).
 
 ## 121 practice game
 
 In **121**, check out the target within three visits (nine darts). Make it and
-the target goes up by one; miss and it drops by one, but never below the target
-you started on.
+the target goes up by five; miss and it goes down by five, so it settles at your
+level. It stays between 41 and 170 and skips scores that cannot be finished.
 
 Settings on **New 121 session**:
 
-- **Starting target**: 61, 81, 101 or 121. It is also the floor: the target
-  never drops below it.
+- **Starting target**: 61, 81, 101, 121 or your own number from 41 to 170. A
+  miss can take the target below it.
 - **Rounds**: 10, 20 or **Unlimited**.
-- **After a miss**: **Drop one** or **Stay**.
-- **Scoring**: **Dart by dart** or **3-dart total**.
+- **Scoring**: **Dart by dart** or **3-dart total**. When a total finishes the
+  target, a dialog asks how many darts were used and whether it was a double-out.
 
-The summary shows **Made**, **Success rate**, **Highest target**,
-**Highest made**, **Final target**, **Rounds**, **Best streak** and
-**Darts per finish**.
+The summary shows **Highest made**, **Success rate**, **Final target**,
+**Best streak**, **Darts per finish** and **Darts**.
 
 ## Around the Clock
 
-In **Around the Clock**, hit 1 to 20 in order, then the bull. Fewest darts and
-fastest time win. The timer starts with the first dart.
+In **Around the Clock**, hit 1 to 20 in order, then the bull. Fewest darts
+wins. The time is shown too: it starts with the first dart and pauses after a
+minute without a dart, so a break does not spoil it.
 
 Settings on **New Around the Clock**:
 
@@ -161,7 +169,8 @@ Settings on the Cricket **New game** screen:
   eight bot levels as X01. For Cricket each level shows its approximate MPR
   (marks per round) instead of an average.
 - **First to**: 1, 2, 3, 4, 5, 7 or 10 legs.
-- **Who starts**: **You**, the opponent, or **Bull-up**.
+- **Who starts**: **You**, the opponent, or **Bull-up** (**Random** against a
+  bot).
 
 Darts are entered on the Cricket pad (15–20 and bull with single, double and
 treble keys, **Miss**, **Undo** and **Next player**). The summary shows MPR,
@@ -175,7 +184,7 @@ Practice page) lists every finished session, newest first, grouped by
 the top (**All** or one game). Each entry shows the game settings and its key
 numbers.
 
-- **Delete** removes one session.
+- **Delete** removes one session, after asking.
 - **Clear history** deletes all practice sessions.
 
 ## Where practice sessions are saved
@@ -189,21 +198,30 @@ device, and follow you to every device. Sessions already on the device are
 uploaded the first time you open Practice while signed in. The Practice page
 shows the sync state (**Synced with your account**, **Syncing…**, or
 **Offline · N waiting to upload**); **Sync now** retries a failed sync. Deleting
-a session while signed in removes it from the device and from the account.
+a session while signed in removes it from the device and from the account, and
+from your other devices the next time you open Practice there.
+
+When several people use one device, everyone sees only their own sessions: after
+you sign out, your sessions are hidden until you sign in again. Sessions played
+without an account are uploaded to the account that signs in next.
 
 ## Personal bests
 
 **Personal bests** on the Practice page summarise all finished sessions per
-game, with the number of sessions in the last 30 days:
+game, with the number of sessions in the last 30 days. For X01, the Checkout
+trainer and Around the Clock only sessions with the same setup are compared (the
+same starting score, finishes or segments): the card uses the setup you played
+most and names it.
 
 - **X01**: **Best average**, **Best first 9**, **Best leg**, **180s** and
-  **High checkout**. A best average counts only from sessions with at least 9
-  darts.
+  **High checkout**. Averages and best legs count from starts of 301 or more, and
+  only from sessions with a leg won or at least 30 darts. **180s** and **High
+  checkout** count every session.
 - **Checkout trainer**: **Best hit rate** (from sessions with enough attempts)
   and **Best streak**.
 - **121**: **Highest made** and **Best streak**.
 - **Around the Clock**: **Fewest darts** and **Fastest time**.
-- **Cricket**: **Best MPR**, **Best visit** and **Most legs won**.
+- **Cricket**: **Best MPR**, **Best visit** and **Strongest bot beaten**.
 
 Your personal bests also appear in a **Practice** section on your own player
 profile. Other people viewing your profile do not see this section.
