@@ -365,13 +365,13 @@ def get_me() -> dict:
 
 
 # game -> (the stats key that is its main number, whether lower is better); the app's own headline per game.
-PRACTICE_METRICS = {"x01": ("average", False), "checkout": ("hitPercent", False), "oneTwentyOne": ("successPercent", False),
+PRACTICE_METRICS = {"x01": ("average", False), "checkout": ("hitPercent", False), "oneTwentyOne": ("highestSuccess", False),
                     "aroundTheClock": ("avgDartsPerTarget", True), "cricket": ("mpr", False)}
-# Minimum data for a session to count, mirroring src/lib/practiceSummary.js (its Personal bests): X01 average and
-# first nine from 9 darts (:5, :35), X01 checkout % from 5 attempts (:41), checkout hit rate from 10 attempts
-# (:6, :48), cricket MPR from 9 darts (:7, :72), Around the Clock only when every target was reached (:63).
-# 121 has no minimum there.
-MIN_X01_DARTS = 9
+# Minimum data for a session to count, the same as in src/lib/practiceSummary.js (its Personal bests): X01 average and
+# first nine from a won leg or 30 darts, checkout hit rate from 10 attempts, cricket MPR from 9 darts, Around the
+# Clock only when every target was reached. X01 checkout % from 5 attempts is a rule of the assistant alone.
+MIN_X01_SCORE = 301  # shorter starts are finishing practice, their averages do not compare
+MIN_X01_DARTS = 30
 MIN_X01_CHECKOUT_ATTEMPTS = 5
 MIN_CHECKOUT_ATTEMPTS = 10
 MIN_CRICKET_DARTS = 9
@@ -379,7 +379,7 @@ MIN_CRICKET_DARTS = 9
 
 def _counts(game: str, s: dict) -> bool:
     if game == "x01":
-        return (s.get("totalDarts") or 0) >= MIN_X01_DARTS
+        return (s.get("legs") or 0) >= 1 or (s.get("totalDarts") or 0) >= MIN_X01_DARTS
     if game == "checkout":
         return (s.get("attempts") or 0) >= MIN_CHECKOUT_ATTEMPTS
     if game == "cricket":
@@ -387,6 +387,33 @@ def _counts(game: str, s: dict) -> bool:
     if game == "aroundTheClock":
         return bool(s.get("targetsCompleted")) and s.get("targetsCompleted") == s.get("targetsTotal")
     return True
+
+
+def _setup(game: str, settings: dict | None) -> str | None:
+    """The setup a session was played with, as sessionSetup in src/lib/practiceSummary.js; only sessions with the same
+    one are compared. None = no comparable setup."""
+    if not settings:
+        return ""
+    if game == "x01":
+        start = settings.get("startingScore") or 0
+        return str(start) if start >= MIN_X01_SCORE else None
+    if game == "checkout":
+        return "doubles" if settings.get("oneDartOnly") else f"{settings.get('min')}-{settings.get('max')}"
+    if game == "aroundTheClock":
+        return f"{settings.get('mode')}{'+bull' if settings.get('includeBull') else ''}"
+    return ""
+
+
+def _most_played(game: str, sessions: list[dict]) -> tuple[str | None, list[dict]]:
+    """The setup played most among the sessions that count (oldest first; the newest one on a tie), and its sessions."""
+    groups: dict[str, list[dict]] = {}
+    for s in sessions:
+        setup = _setup(game, s.get("settings"))
+        if setup is not None and _counts(game, s["stats"] or {}):
+            groups.setdefault(setup, []).append(s)
+    if not groups:
+        return None, []
+    return max(groups.items(), key=lambda kv: (len(kv[1]), _when(kv[1][-1]["finished_at"])))
 
 
 def _day(timestamp: str) -> str:
@@ -404,7 +431,7 @@ def _mean(values: list) -> float | None:
 def _practice_summary(rows: list[dict], linked_player_stats: dict | None, since: datetime | None = None) -> dict:
     """Per game: the main number's mean, older-half vs newer-half trend and best, from practice_sessions rows.
     `rows` are all of the user's finished sessions; the mean, trend and weak spots cover those since `since`,
-    `best` covers every row."""
+    `best` covers every row. All but the weak spots compare one setup only: the one played most, named in `setup`."""
     by_game: dict[str, list[dict]] = {}
     for r in sorted((r for r in rows if r.get("finished_at")), key=lambda r: _when(r["finished_at"])):
         by_game.setdefault(r["game"], []).append(r)
@@ -414,17 +441,20 @@ def _practice_summary(rows: list[dict], linked_player_stats: dict | None, since:
         if game not in PRACTICE_METRICS:
             continue
         key, lower = PRACTICE_METRICS[game]
+        setup, comparable = _most_played(game, sessions)
 
-        def value(session, key=key, game=game):
-            s = session["stats"] or {}
-            return s.get(key) if _counts(game, s) else None
+        def in_window(some):
+            return [s for s in some if since is None or _when(s["finished_at"]) >= since]
 
-        window = [s for s in sessions if since is None or _when(s["finished_at"]) >= since]
-        values = [v for v in map(value, window) if v is not None]
-        everything = [v for v in map(value, sessions) if v is not None]
+        def numbers(some, stat):
+            return [v for s in some if (v := (s["stats"] or {}).get(stat)) is not None]
+
+        window = in_window(sessions)
+        values, everything = numbers(in_window(comparable), key), numbers(comparable, key)
         half = len(values) // 2  # an odd one out (the middle session) counts as newer
         games[game] = {
-            "sessions": len(window), "sessions_counted": len(values),  # the rest was too short to count
+            "setup": setup or None,
+            "sessions": len(window), "sessions_counted": len(values),  # the rest was too short or another setup
             "first_session": _day(window[0]["finished_at"]) if window else None,
             "last_session": _day(window[-1]["finished_at"]) if window else None, "metric": key, "lower_is_better": lower, "mean": _mean(values),
             "trend": {"older_half": _mean(values[:half]), "newer_half": _mean(values[half:])} if len(values) >= 2 else None,
@@ -435,18 +465,19 @@ def _practice_summary(rows: list[dict], linked_player_stats: dict | None, since:
             for session in window:
                 for item in (session["stats"] or {}).get("hardest") or []:
                     # the app stores {target, misses} (checkout) or {target, darts} (Around the Clock); a number is a plain target
-                    if isinstance(item, dict):
-                        item = None if item.get("darts", 2) <= 1 else item.get("target")  # one dart = no trouble
+                    if isinstance(item, dict):  # one dart, or a single miss, is no trouble
+                        item = None if item.get("darts", 2) <= 1 or item.get("misses", 2) < 2 else item.get("target")
                     if item is not None:
                         counts[item] = counts.get(item, 0) + 1
             top = sorted(counts.items(), key=lambda kv: -kv[1])[:3]  # stable: ties keep first-seen order
             games[game]["weak_spots"] = [{"target": t, "count": c} for t, c in top]
         if game == "x01":
-            games[game]["practice"] = {  # same minimums as the app's bests
-                "first_nine_average": _mean([v for s in window if _counts("x01", s["stats"] or {})
-                                             and (v := s["stats"].get("firstNineAverage")) is not None]),
-                "checkout_percent": _mean([v for s in window if ((s["stats"] or {}).get("checkoutAttempts") or 0)
-                                           >= MIN_X01_CHECKOUT_ATTEMPTS and (v := s["stats"].get("checkoutPercent")) is not None])}
+            # Older sessions counted visits, not darts at a double: neither the matches nor the new ones compare to them.
+            by_darts = [s for s in window if (s["stats"] or {}).get("checkoutCounting") == "darts"
+                        and (s["stats"].get("checkoutAttempts") or 0) >= MIN_X01_CHECKOUT_ATTEMPTS]
+            games[game]["practice"] = {
+                "first_nine_average": _mean(numbers(in_window(comparable), "firstNineAverage")),
+                "checkout_percent": _mean(numbers(by_darts, "checkoutPercent"))}
             if linked_player_stats:
                 games[game]["matches"] = {k: linked_player_stats.get(k) for k in ("average", "checkout_percent")}
     return {"games": games}
@@ -460,7 +491,7 @@ def get_my_practice(game: str | None = None, days: int = 30) -> dict:
     days = min(max(days, 1), 365)
 
     def build():
-        query = db().table("practice_sessions").select("game, stats, finished_at").eq("user_id", user_id)
+        query = db().table("practice_sessions").select("game, settings, stats, finished_at").eq("user_id", user_id)
         return (query.eq("game", game) if game else query).order("finished_at").order("client_id")
 
     # One query without a date filter, windowed in Python, so `best` can cover every session.
@@ -725,7 +756,8 @@ _RANKING_FIELD = {"180s": "180s", "average": "average", "match_average": "averag
 
 
 def practice_series(game: str, days: int = 90) -> dict:
-    """One practice game's main number per finished session in the window, oldest first, counted like the summary."""
+    """One practice game's main number per finished session in the window, oldest first, counted like the summary: only
+    the setup played most."""
     user_id = _user_id.get()
     if not user_id:
         return {"error": "The user is not signed in, so there are no practice sessions to chart."}
@@ -733,12 +765,12 @@ def practice_series(game: str, days: int = 90) -> dict:
         return {"error": f"Unknown game {game!r}; use {', '.join(PRACTICE_METRICS)}."}
     key, lower = PRACTICE_METRICS[game]
     since = datetime.now(timezone.utc) - timedelta(days=min(max(days, 1), 365))
-    rows = _all_rows(lambda: db().table("practice_sessions").select("game, stats, finished_at")
+    rows = _all_rows(lambda: db().table("practice_sessions").select("game, settings, stats, finished_at")
                      .eq("user_id", user_id).eq("game", game).order("finished_at").order("client_id"))
-    points = [{"label": _day(r["finished_at"]), "value": v} for r in rows
-              if r.get("finished_at") and _when(r["finished_at"]) >= since
-              and _counts(game, r["stats"] or {}) and (v := (r["stats"] or {}).get(key)) is not None]
-    return {"metric": key, "lower_is_better": lower, "points": points[-PRACTICE_CHART_POINTS:]}
+    setup, comparable = _most_played(game, [r for r in rows if r.get("finished_at")])
+    points = [{"label": _day(r["finished_at"]), "value": v} for r in comparable
+              if _when(r["finished_at"]) >= since and (v := (r["stats"] or {}).get(key)) is not None]
+    return {"metric": key, "setup": setup or None, "lower_is_better": lower, "points": points[-PRACTICE_CHART_POINTS:]}
 
 
 def _league_name(league_id: str) -> str:
@@ -767,7 +799,7 @@ def chart(kind: str, player_id: str | None = None, opponent_id: str | None = Non
             return {"error": "head_to_head needs two different players: player_id and opponent_id."}
         return _head_to_head_chart(player_id, opponent_id)
 
-    lower, unit, subject = False, None, None
+    lower, unit, subject, setup = False, None, None, None
     if kind == "form":
         if not player_id:
             return {"error": "form needs player_id."}
@@ -801,6 +833,7 @@ def chart(kind: str, player_id: str | None = None, opponent_id: str | None = Non
         if "error" in series:
             return series
         stat, lower, points, shape = series["metric"], series["lower_is_better"], series["points"], "line"
+        setup = series["setup"]
         unit = "%" if stat.endswith("Percent") else None
     else:
         return {"error": f"Unknown chart kind {kind!r}; use form, ranking, practice or head_to_head."}
@@ -808,7 +841,7 @@ def chart(kind: str, player_id: str | None = None, opponent_id: str | None = Non
     if len(points) < MIN_CHART_POINTS:
         return {"error": f"Only {len(points)} data points, too few for a chart; answer in text."}
     return {"kind": shape, "chart": kind, "stat": stat, "subject": subject, "unit": unit, "lower_is_better": lower,
-            "points": points}
+            "points": points, **({"setup": setup} if setup else {})}
 
 
 def get_player_tournaments(player_id: str) -> dict:

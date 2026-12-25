@@ -1,11 +1,15 @@
-// Practice sessions live on the device for now: the session in progress (so a
-// crash or an accidental back gesture never loses a leg) and a capped history
-// of finished sessions. Cloud sync per account is a later phase; keeping the
-// shape here stable makes that a straight upload.
+// Practice sessions on this device: the session in progress (so a crash or an
+// accidental back gesture never loses a leg) and a capped history of finished
+// ones. Each finished session remembers its account (`owner`), so people
+// sharing a device see only their own; practiceService mirrors the history to
+// the account.
 
 const ACTIVE_KEY = 'dartlead-practice-active';
 const HISTORY_KEY = 'dartlead-practice-history';
 const HISTORY_LIMIT = 1000;
+// Every undo step is a copy of the whole game: saving them all fills the
+// browser's storage in a long match and saving then silently stops.
+export const SAVED_UNDO_STEPS = 10;
 
 const read = (key) => {
   try {
@@ -31,53 +35,84 @@ export const loadActiveSession = () => {
   return saved;
 };
 
-export const saveActiveSession = (game, state) => write(ACTIVE_KEY, { game, state, savedAt: Date.now() });
+export const saveActiveSession = (game, state) => write(ACTIVE_KEY, {
+  game,
+  state: { ...state, undoStack: (state.undoStack || []).slice(-SAVED_UNDO_STEPS) },
+  savedAt: Date.now()
+});
 
 export const clearActiveSession = () => write(ACTIVE_KEY, null);
 
-export const loadHistory = () => {
+const readHistory = () => {
   const saved = read(HISTORY_KEY);
   return Array.isArray(saved) ? saved : [];
 };
 
-// `entry` = { id, game, settings, stats, startedAt, finishedAt }
+// What this person may see. Signed in: their own sessions and those without an
+// account (they join it on the next sync). Signed out: only sessions that were
+// never in an account; an uploaded one without an owner is from before owners
+// were stored.
+const isVisible = (userId) => (e) => (userId ? !e.owner || e.owner === userId : !e.owner && !e.synced);
+
+// The account of the login stored on this device, undefined when signed out.
+// Opened without a signal after the login expired, the app has no user, but the
+// login is still stored: the sessions on the device are this account's.
+export const storedAccountId = (authStorageKey) => read(authStorageKey)?.user?.id;
+
+export const loadHistory = (userId) => readHistory().filter(isVisible(userId));
+
+// `entry` = { id, game, settings, stats, startedAt, finishedAt, owner? }
 export const appendHistory = (entry) => {
-  const history = [entry, ...loadHistory().filter(e => e.id !== entry.id)].slice(0, HISTORY_LIMIT);
-  write(HISTORY_KEY, history);
-  return history;
+  const all = readHistory().filter(e => e.id !== entry.id);
+  const isMine = isVisible(entry.owner);
+  write(HISTORY_KEY, [
+    ...[entry, ...all.filter(isMine)].slice(0, HISTORY_LIMIT),
+    ...all.filter(e => !isMine(e))
+  ]);
 };
 
-// Union of the local history and entries pulled from the account, newest
-// first, deduplicated by id. A local copy wins over the remote one except for
-// the synced flag, which is true as soon as the row exists remotely.
-export const mergeHistory = (remoteEntries) => {
-  const byId = new Map();
-  for (const e of remoteEntries || []) byId.set(e.id, { ...e, synced: true });
-  for (const e of loadHistory()) {
-    const remote = byId.get(e.id);
-    byId.set(e.id, remote ? { ...e, synced: true } : e);
+// Union of this person's local history and the sessions pulled from their
+// account, newest first, deduplicated by id (the local copy wins). An uploaded
+// session the account no longer has was deleted on another device, or is
+// someone else's from before owners were stored: it goes, if it is among
+// `removableIds` (what the download would have contained, see pullAll). Other
+// accounts' sessions stay as they are.
+export const mergeHistory = (userId, remoteEntries, removableIds) => {
+  const all = readHistory();
+  const isMine = isVisible(userId);
+  const byId = new Map((remoteEntries || []).map(e => [e.id, { ...e, synced: true, owner: userId }]));
+  for (const e of all.filter(isMine)) {
+    if (byId.has(e.id)) byId.set(e.id, { ...e, synced: true, owner: userId });
+    else if (!removableIds.has(e.id)) byId.set(e.id, e);
   }
   const merged = [...byId.values()].sort((a, b) => (b.finishedAt || 0) - (a.finishedAt || 0)).slice(0, HISTORY_LIMIT);
-  write(HISTORY_KEY, merged);
+  write(HISTORY_KEY, [...merged, ...all.filter(e => !isMine(e))]);
   return merged;
 };
 
-export const markSynced = (ids) => {
+export const markSynced = (ids, userId) => {
   const set = new Set(ids);
-  const history = loadHistory().map(e => (set.has(e.id) ? { ...e, synced: true } : e));
-  write(HISTORY_KEY, history);
-  return history;
+  write(HISTORY_KEY, readHistory().map(e => (set.has(e.id) ? { ...e, synced: true, owner: userId } : e)));
 };
 
-export const countPendingSync = () => loadHistory().filter(e => !e.synced).length;
+export const syncedIds = (userId) => new Set(loadHistory(userId).filter(e => e.synced).map(e => e.id));
 
-export const removeHistoryEntry = (id) => {
-  const history = loadHistory().filter(e => e.id !== id);
-  write(HISTORY_KEY, history);
-  return history;
+export const countPendingSync = (userId) => loadHistory(userId).filter(e => !e.synced).length;
+
+export const removeHistoryEntry = (id, userId) => {
+  const isMine = isVisible(userId);
+  write(HISTORY_KEY, readHistory().filter(e => e.id !== id || !isMine(e)));
+  return loadHistory(userId);
 };
 
-export const clearHistory = () => write(HISTORY_KEY, null);
+export const clearHistory = (userId) => {
+  const isMine = isVisible(userId);
+  write(HISTORY_KEY, readHistory().filter(e => !isMine(e)));
+};
+
+// The account is gone: drop everything that was in it, keep what never was.
+export const removeAccountHistory = (userId) =>
+  write(HISTORY_KEY, readHistory().filter(e => (e.owner ? e.owner !== userId : !e.synced)));
 
 export const newSessionId = () =>
   (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;

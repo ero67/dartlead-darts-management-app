@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { isNativePlatform, startNativeOAuth, listenForNativeSignIn } from '../lib/nativeAuth.js';
+import { storedAccountId } from '../lib/practiceStorage.js';
 import { getPublicAppUrl } from '../utils/publicUrl.js';
 
 const AuthContext = createContext();
@@ -143,6 +144,8 @@ export function AuthProvider({ children }) {
 
   const value = {
     user,
+    // Whose data the device holds: also set while an expired login cannot be renewed offline.
+    accountId: user?.id ?? storedAccountId(supabase.auth.storageKey),
     loading,
     updateDisplayName,
     signUp,

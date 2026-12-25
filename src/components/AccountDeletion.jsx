@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { mediaService } from '../services/mediaService';
+import { removeAccountHistory } from '../lib/practiceStorage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -43,6 +44,7 @@ export function AccountDeletion() {
       const { data, error: rpcError } = await supabase.rpc('delete_my_account');
       if (rpcError) throw rpcError;
       if (!data?.success) throw new Error(data?.error || 'delete_failed');
+      removeAccountHistory(user.id);
       // The session is now invalid server-side; drop it locally and leave.
       await signOut();
       navigate('/', { replace: true });

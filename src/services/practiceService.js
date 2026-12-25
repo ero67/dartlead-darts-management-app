@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase';
 import {
-  loadHistory, mergeHistory, markSynced, removeHistoryEntry
+  loadHistory, mergeHistory, markSynced, removeHistoryEntry, syncedIds
 } from '../lib/practiceStorage';
 
 // Cloud copy of the practice history for signed-in players. The device stays
@@ -34,19 +34,21 @@ export const practiceService = {
   // Upload every local session not yet marked synced. Returns how many went up.
   async pushPending(userId) {
     if (!userId) return 0;
-    const pending = loadHistory().filter(e => !e.synced);
+    const pending = loadHistory(userId).filter(e => !e.synced);
     if (pending.length === 0) return 0;
     const { error } = await supabase
       .from('practice_sessions')
       .upsert(pending.map(e => toRow(userId, e)), { onConflict: 'user_id,client_id', ignoreDuplicates: false });
     if (error) throw error;
-    markSynced(pending.map(e => e.id));
+    markSynced(pending.map(e => e.id), userId);
     return pending.length;
   },
 
   // Download the account's sessions and merge them into the local history.
   async pullAll(userId) {
-    if (!userId) return loadHistory();
+    if (!userId) return loadHistory(userId);
+    // A session uploaded while the download runs is not in it, and is not deleted either.
+    const uploadedBefore = syncedIds(userId);
     const { data, error } = await supabase
       .from('practice_sessions')
       .select('client_id, game, settings, stats, started_at, finished_at')
@@ -54,7 +56,8 @@ export const practiceService = {
       .order('finished_at', { ascending: false })
       .limit(PULL_LIMIT);
     if (error) throw error;
-    return mergeHistory((data || []).map(fromRow));
+    const rows = data || [];
+    return mergeHistory(userId, rows.map(fromRow), rows.length < PULL_LIMIT ? uploadedBefore : new Set());
   },
 
   // Push then pull; the normal "open the practice page while signed in" path.
@@ -70,12 +73,12 @@ export const practiceService = {
       .from('practice_sessions')
       .upsert(toRow(userId, entry), { onConflict: 'user_id,client_id' });
     if (error) throw error;
-    markSynced([entry.id]);
+    markSynced([entry.id], userId);
     return true;
   },
 
   async deleteSession(userId, id) {
-    const history = removeHistoryEntry(id);
+    const history = removeHistoryEntry(id, userId);
     if (userId) {
       const { error } = await supabase
         .from('practice_sessions')

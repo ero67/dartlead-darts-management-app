@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ArrowLeft, Bot, ChevronsRight, Flag, Target, Trophy, Users } from 'lucide-react';
+import { ArrowLeft, Bot, ChevronsRight, Flag, Shuffle, Target, Trophy, Users } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { StarterDialog } from '../match/MatchDialogs';
@@ -23,7 +23,7 @@ import {
 } from '../../lib/cricket';
 import { displayLabel } from '../../lib/x01Engine';
 import { BOT_LEVELS, getBotLevel, newSeed } from '../../lib/botPlayer';
-import { formatDuration, formatSessionDate, pluralSuffix } from '../../lib/practiceGames';
+import { formatDuration, formatSessionDate, pluralSuffix, resolveStarter, sanitizeStarter, starterOptions } from '../../lib/practiceGames';
 import { usePracticeSession } from '../../hooks/usePracticeSession';
 import { getUserDisplayName } from '../../utils/userDisplayName';
 import { useKeepScreenAwake } from '../../hooks/useKeepScreenAwake';
@@ -31,7 +31,7 @@ import { useIsMobile } from '../../hooks/use-mobile';
 import { hapticTap, hapticLegWon } from '../../lib/haptics';
 
 const GAME = 'cricket';
-const DEFAULT_SETTINGS = { legsTarget: 3, opponent: { kind: 'bot', level: 4 }, starter: 'bullup' };
+const DEFAULT_SETTINGS = { legsTarget: 3, opponent: { kind: 'bot', level: 4 }, starter: 'random' };
 const FLASH_MS = 900;
 const BOT_DART_MS = 700;
 const OPPONENT_NAME_MAX = 30;
@@ -40,17 +40,15 @@ const OPPONENT_NAME_MAX = 30;
 // strategy in lib/cricket.js or the BOT_LEVELS sigmas change.
 const BOT_MPR = { 1: 1.3, 2: 1.7, 3: 2.2, 4: 2.6, 5: 3.0, 6: 3.4, 7: 4.3, 8: 4.8 };
 
-// Saved settings, or a resumed session's engine settings ({ players }), back
-// to the setup shape. Cricket is always a match: a friend or a bot.
+// Saved settings back to the setup shape. Cricket is always a match: a friend or a bot.
 const sanitizeSettings = (saved) => {
   if (!saved || typeof saved !== 'object') return DEFAULT_SETTINGS;
-  const other = saved.opponent || saved.players?.[1];
+  const other = saved.opponent;
   const opponent = other?.kind === 'human'
     ? { kind: 'human', name: String(other.name || '').slice(0, OPPONENT_NAME_MAX) }
     : { kind: 'bot', level: BOT_LEVELS.some(l => l.level === other?.level) ? other.level : 4 };
   const legsTarget = CRICKET_LEG_OPTIONS.includes(saved.legsTarget) ? saved.legsTarget : DEFAULT_SETTINGS.legsTarget;
-  const starter = saved.starter === 1 ? 1 : saved.starter === 0 ? 0 : 'bullup';
-  return { legsTarget, opponent, starter };
+  return { legsTarget, opponent, starter: sanitizeStarter(saved.starter, opponent.kind) };
 };
 
 // Practice entries keep the darts under the key every practice summary sums.
@@ -96,7 +94,6 @@ export function PracticeCricket() {
   const isMobile = useIsMobile();
   const [flash, setFlash] = useState(null); // { by, darts, byBullup? }
   const flashTimer = useRef(null);
-  const finishTimer = useRef(null); // pending summary after the winning dart
   // Bot visit in flight: timers animating the darts and the state to commit
   const botTimers = useRef([]);
   const pendingBot = useRef(null);
@@ -108,7 +105,7 @@ export function PracticeCricket() {
     botTimers.current = [];
     pendingBot.current = null;
   };
-  useEffect(() => () => { clearTimeout(flashTimer.current); clearTimeout(finishTimer.current); clearBotTimers(); }, []);
+  useEffect(() => () => { clearTimeout(flashTimer.current); clearBotTimers(); }, []);
 
   const myName = (user && getUserDisplayName(user)) || t('practice.setup.you');
   const botName = (level) => t('practice.bot.name', { level });
@@ -123,9 +120,9 @@ export function PracticeCricket() {
     flashTimer.current = setTimeout(() => setFlash(null), FLASH_MS);
   };
 
-  const finishSession = (state) => {
+  const finishSession = (state, summaryDelay) => {
     setFinalState(state);
-    finish(state);
+    finish(state, summaryDelay);
   };
 
   // Leg / match won: flash who took it, then (match) let it land before the summary.
@@ -135,12 +132,11 @@ export function PracticeCricket() {
       hapticLegWon();
       showFlash({ by: log.winner, darts: log.darts });
     }
-    setSession(state);
-    if (state.finishedAt) finishTimer.current = setTimeout(() => finishSession(state), FLASH_MS);
+    if (state.finishedAt) finishSession(state, FLASH_MS);
+    else setSession(state);
   };
 
   const handleStart = () => {
-    clearTimeout(finishTimer.current);
     clearBotTimers();
     setFlash(null);
     start((s) => createCricketMatch({
@@ -151,7 +147,7 @@ export function PracticeCricket() {
           ? { id: 'bot', name: botName(s.opponent.level), kind: 'bot', level: s.opponent.level }
           : { id: 'p2', name: opponentName, kind: 'human' }
       ],
-      starter: s.starter,
+      starter: resolveStarter(s.starter),
       seed: newSeed()
     }));
   };
@@ -209,13 +205,12 @@ export function PracticeCricket() {
 
   const handleFinishEarly = () => {
     if (!session) return;
-    clearTimeout(finishTimer.current);
     clearBotTimers();
     if (!hasThrown(session)) {
       discard();
       return;
     }
-    finishSession({ ...session, finishedAt: Date.now() });
+    finishSession({ ...session, finishedAt: session.finishedAt || Date.now() });
   };
 
   // ---- Summary -------------------------------------------------------------
@@ -288,7 +283,8 @@ export function PracticeCricket() {
     const legsText = `${t('practice.setup.firstTo')} ${settings.legsTarget}`;
     const pickOpponent = (kind) => setSettings(s => ({
       ...s,
-      opponent: kind === 'human' ? { kind: 'human', name: '' } : { kind: 'bot', level: 4 }
+      opponent: kind === 'human' ? { kind: 'human', name: '' } : { kind: 'bot', level: 4 },
+      starter: sanitizeStarter(s.starter, kind)
     }));
     const setBotLevel = (level) => {
       if (!BOT_LEVELS.some(l => l.level === level)) return;
@@ -299,6 +295,7 @@ export function PracticeCricket() {
       legsTarget: CRICKET_LEG_OPTIONS[Math.min(CRICKET_LEG_OPTIONS.length - 1, Math.max(0, legIndex + delta))]
     }));
     const starterChip = settings.starter === 'bullup' ? t('practice.setup.bullupDecides')
+      : settings.starter === 'random' ? t('practice.setup.randomStarts')
       : settings.starter === 0 ? t('practice.setup.youThrowFirst')
         : t('practice.setup.throwsFirst', { name: opponentName });
     const previewSide = (name, alignEnd) => (
@@ -318,7 +315,7 @@ export function PracticeCricket() {
               {t('practice.games.cricket.title')} · {t('practice.setup.newGame')}
             </h1>
             <Badge variant="secondary" className="max-w-[60%] gap-1.5 truncate">
-              {settings.starter === 'bullup' ? <Target /> : <Flag />}
+              {settings.starter === 'bullup' ? <Target /> : settings.starter === 'random' ? <Shuffle /> : <Flag />}
               <span className="truncate">{starterChip}</span>
             </Badge>
           </div>
@@ -390,13 +387,15 @@ export function PracticeCricket() {
 
           <PracticeField label={t('practice.setup.starter')}>
             <PracticeChips
-              options={['bullup', 0, 1]}
+              options={starterOptions(settings.opponent.kind)}
               value={settings.starter}
               numeric={false}
               onChange={(starter) => setSettings(s => ({ ...s, starter }))}
               render={(i) => (i === 'bullup'
                 ? <><Target /><span className="truncate">{t('practice.setup.starterBullup')}</span></>
-                : <span className="truncate">{i === 0 ? myName : opponentName}</span>)}
+                : i === 'random'
+                  ? <><Shuffle /><span className="truncate">{t('practice.setup.starterRandom')}</span></>
+                  : <span className="truncate">{i === 0 ? myName : opponentName}</span>)}
             />
           </PracticeField>
         </PracticeSetup>

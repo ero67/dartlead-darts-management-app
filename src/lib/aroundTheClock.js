@@ -1,7 +1,9 @@
 // Around the Clock: hit 1 to 20 in order, then bull. Input is hit / miss per
-// dart. Timer runs from the first dart.
+// dart. The timer runs from the first dart; a gap between two darts counts for at
+// most a minute, so putting the phone away does not spoil the time.
 
 const UNDO_LIMIT = 400;
+export const MAX_GAP_MS = 60_000;
 export const ATC_MODES = ['singles', 'doubles', 'trebles'];
 
 const buildTargets = (includeBull) => {
@@ -18,6 +20,8 @@ export const createAroundTheClock = ({ mode = 'singles', includeBull = true } = 
   currentDarts: 0,          // darts thrown at the current target so far
   startedAt: Date.now(),
   firstDartAt: null,
+  lastDartAt: null,
+  elapsedMs: 0,             // up to the last dart
   finishedAt: null,
   undoStack: []
 });
@@ -35,10 +39,18 @@ const pushUndo = (state) => {
 export const currentTarget = (state) => state.targets[state.targetIndex] ?? null;
 export const isComplete = (state) => state.targetIndex >= state.targets.length;
 
+// Time on the clock at `now`. A game saved before lastDartAt existed counts
+// everything since its first dart: too slow after a break, never too fast.
+const elapsedAt = (state, now) => {
+  if (!state.firstDartAt) return 0;
+  if (!state.lastDartAt) return now - state.firstDartAt;
+  return state.elapsedMs + Math.min(MAX_GAP_MS, Math.max(0, now - state.lastDartAt));
+};
+
 // hit: true / false. Returns { state, outcome: 'hit' | 'miss' | 'finished' | null }.
 export const applyThrow = (state, hit, now = Date.now()) => {
   if (isComplete(state) || state.finishedAt) return { state, outcome: null };
-  const base = { ...state, firstDartAt: state.firstDartAt ?? now, undoStack: pushUndo(state) };
+  const base = { ...state, firstDartAt: state.firstDartAt ?? now, lastDartAt: now, elapsedMs: elapsedAt(state, now), undoStack: pushUndo(state) };
   if (!hit) return { state: { ...base, currentDarts: state.currentDarts + 1 }, outcome: 'miss' };
   const dartsPerTarget = [...state.dartsPerTarget, state.currentDarts + 1];
   const targetIndex = state.targetIndex + 1;
@@ -58,7 +70,7 @@ export const undo = (state) => {
 
 const round1 = (n) => Math.round(n * 10) / 10;
 
-export const computeStats = (state) => {
+export const computeStats = (state, now = Date.now()) => {
   const totalDarts = state.dartsPerTarget.reduce((sum, d) => sum + d, 0) + state.currentDarts;
   const completed = state.dartsPerTarget.length;
   const hardest = state.dartsPerTarget
@@ -66,8 +78,9 @@ export const computeStats = (state) => {
     .sort((a, b) => b.darts - a.darts)
     .slice(0, 3);
   const firstDartHits = state.dartsPerTarget.filter(d => d === 1).length;
-  const end = state.finishedAt ?? Date.now();
-  const seconds = state.firstDartAt ? Math.round((end - state.firstDartAt) / 1000) : 0;
+  // Ending by hand adds nothing after the last dart.
+  const elapsed = state.finishedAt && state.lastDartAt ? state.elapsedMs : elapsedAt(state, state.finishedAt ?? now);
+  const seconds = Math.round(elapsed / 1000);
   return {
     totalDarts,
     targetsCompleted: completed,
