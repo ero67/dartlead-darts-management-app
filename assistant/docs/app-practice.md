@@ -122,14 +122,16 @@ twice).
 ## 121 practice game
 
 In **121**, check out the target within three visits (nine darts). Make it and
-the target goes up by five; miss and it goes down by five, so it settles at your
-level. It stays between 41 and 170 and skips scores that cannot be finished.
+the target goes up by one. After a miss it goes back by one or stays, depending
+on **After a miss**. It is never below 121 or above 170, and it skips scores
+that cannot be finished.
 
 Settings on **New 121 session**:
 
-- **Starting target**: 61, 81, 101, 121 or your own number from 41 to 170. A
-  miss can take the target below it.
+- **Starting target**: 121, 130, 140, 150 or your own number from 121 to 170.
 - **Rounds**: 10, 20 or **Unlimited**.
+- **After a miss**: **Go back one** (miss 122 and the next target is 121) or
+  **Stay** (try the same target again).
 - **Scoring**: **Dart by dart** or **3-dart total**. When a total finishes the
   target, a dialog asks how many darts were used and whether it was a double-out.
 
