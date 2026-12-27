@@ -26,6 +26,16 @@ export const releaseNotes = [
           text: 'Vyberte si 701, 501, 301 alebo vlastné skóre a nechajte náhodu určiť, kto začne proti botovi.',
         },
       },
+      {
+        en: {
+          title: '121 starts at 121 again',
+          text: 'The target moves one step at a time and never drops below 121. Choose whether a miss takes you back one or keeps you where you are.',
+        },
+        sk: {
+          title: '121 opäť začína na 121',
+          text: 'Cieľ sa posúva po jednom a nikdy neklesne pod 121. Vyberte si, či sa po neúspechu vrátite o jeden, alebo zostanete na mieste.',
+        },
+      },
     ],
   },
   {
