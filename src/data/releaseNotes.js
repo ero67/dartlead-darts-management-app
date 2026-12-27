@@ -8,6 +8,16 @@ export const releaseNotes = [
     everyone: [
       {
         en: {
+          title: 'Bigger scoring on tablets',
+          text: 'Scores, digits and quick totals now fill the tablet screen, upright or on its side. Totals three darts cannot make, like 179, are refused.',
+        },
+        sk: {
+          title: 'Väčšie zapisovanie na tablete',
+          text: 'Skóre, číslice aj rýchle súčty teraz vyplnia obrazovku tabletu, na výšku aj na šírku. Súčet, ktorý sa tromi šípkami nedá hodiť, napríklad 179, sa nezapíše.',
+        },
+      },
+      {
+        en: {
           title: 'Your own practice history',
           text: 'People sharing a device now see only their own practice games. Long games save reliably too.',
         },

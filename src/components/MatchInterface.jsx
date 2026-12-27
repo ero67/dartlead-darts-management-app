@@ -2063,10 +2063,10 @@ function MatchInterfaceInner({ match, onMatchComplete, onBack }) {
   });
   const metaTitle = [match.groupName, `${t('match.leg')} ${currentLeg}`].filter(Boolean).join(' · ');
 
-  // Fixed to the viewport (minus the mobile app header below lg and the safe
-  // areas) so the keypad, Double/Triple included, never scrolls out of reach.
+  // Fixed to the viewport (minus the safe areas; App shows no menu bar on this
+  // screen) so the keypad, Double/Triple included, never scrolls out of reach.
   return (
-    <div className="flex h-[calc(100dvh-3.5rem-var(--safe-area-inset-top,0px)-var(--safe-area-inset-bottom,0px))] flex-col overflow-hidden bg-background text-foreground lg:h-[calc(100dvh-var(--safe-area-inset-top,0px)-var(--safe-area-inset-bottom,0px))]">
+    <div className="flex h-[calc(100dvh-var(--safe-area-inset-top,0px)-var(--safe-area-inset-bottom,0px))] flex-col overflow-hidden bg-background text-foreground">
       <CheckoutDialog
         pending={pendingCheckout}
         onChange={setPendingCheckout}
