@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { leagueService } from '../../services/leagueService';
 import { isFinalsFormat, seasonChampion } from '../../utils/leagueFinals';
 import { currentSeasonName, defaultSeasonName, seasonStartYear } from '../../utils/leagueSeason';
+import { winPercent } from '../../utils/standings';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -195,6 +196,7 @@ function SeasonDialog({ season, isManager, onClose, onRenamed }) {
                   <TableHead className="text-right">{t('leagues.points')}</TableHead>
                   <TableHead className="text-right">{t('leagues.played')}</TableHead>
                   <TableHead className="hidden text-right sm:table-cell">{t('leagues.legs')}</TableHead>
+                  <TableHead className="text-right" title={t('common.legWinPctTitle')}>{t('common.legWinPct')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -205,6 +207,7 @@ function SeasonDialog({ season, isManager, onClose, onRenamed }) {
                     <TableCell className="text-right font-display text-lg font-semibold">{row.points}</TableCell>
                     <TableCell className="text-right tabular-nums">{row.played}</TableCell>
                     <TableCell className="hidden text-right tabular-nums sm:table-cell">{row.legs_won}:{row.legs_lost}</TableCell>
+                    <TableCell className="text-right tabular-nums">{winPercent(row.legs_won, row.legs_lost)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Trophy, RefreshCw, Plus, Star, Crown, Medal } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -15,6 +15,7 @@ import { leagueService } from '../../services/leagueService';
 import { currentSeasonName } from '../../utils/leagueSeason';
 import { finalsQualifierCount, isFinalsFormat, pickFinalsPlayers } from '../../utils/leagueFinals';
 import { compareLeagueRows, leagueTiebreakers } from '../../utils/leagueOrder';
+import { winPercent } from '../../utils/standings';
 import { cn } from '@/lib/utils';
 
 // Rank and name stay put while the other columns scroll under them on phones.
@@ -27,6 +28,19 @@ export function LeaderboardTab({ league, isManager, isRecalculating, onRecalcula
   // Sorted here too, so a just-saved table order applies without a reload.
   const tiebreakers = leagueTiebreakers(league.scoringRules);
   const leaderboard = [...(league.leaderboard || [])].sort((a, b) => compareLeagueRows(a, b, tiebreakers));
+  const finalsCount = Boolean(league.scoringRules?.finalsCountInTable);
+  const [matchRecords, setMatchRecords] = useState(null);
+  // Follows league.leaderboard, so a recalculation refreshes Win% too.
+  useEffect(() => {
+    let isStale = false;
+    leagueService.getLeagueMatchRecords(league.id, finalsCount)
+      .then(records => { if (!isStale) setMatchRecords(records); })
+      .catch(error => {
+        console.error('Error loading league match records:', error);
+        if (!isStale) setMatchRecords(null);
+      });
+    return () => { isStale = true; };
+  }, [league.id, league.leaderboard, finalsCount]);
   const isFinals = isFinalsFormat(league);
   const qualifiers = finalsQualifierCount(league);
   // The line goes under the last player the Finals prefill would pick (it skips inactive members).
@@ -86,7 +100,9 @@ export function LeaderboardTab({ league, isManager, isRecalculating, onRecalcula
                 <TableHead className={cn(PINNED, 'left-0 w-12 min-w-12')}>#</TableHead>
                 <TableHead className={cn(PINNED, 'left-12')}>{t('leagues.player')}</TableHead>
                 <TableHead className="text-right">{t('leagues.points')}</TableHead>
+                <TableHead className="text-right" title={t('common.winPctTitle')}>{t('common.winPct')}</TableHead>
                 <TableHead className="text-right">{t('leagues.legs')}</TableHead>
+                <TableHead className="text-right" title={t('common.legWinPctTitle')}>{t('common.legWinPct')}</TableHead>
                 <TableHead className="text-right">{t('tournaments.title')}</TableHead>
                 <TableHead className="text-right">{t('leagues.best')}</TableHead>
                 <TableHead className="text-right">{t('leagues.avgPlacement')}</TableHead>
@@ -96,6 +112,7 @@ export function LeaderboardTab({ league, isManager, isRecalculating, onRecalcula
             <TableBody>
               {leaderboard.map((entry, index) => {
                 const rank = index + 1;
+                const record = matchRecords?.get(entry.player?.id);
                 return (
                   <TableRow
                     key={entry.player?.id || index}
@@ -106,7 +123,9 @@ export function LeaderboardTab({ league, isManager, isRecalculating, onRecalcula
                     </TableCell>
                     <TableCell className={cn(PINNED, 'left-12')}><PlayerLink player={entry.player} /></TableCell>
                     <TableCell className="text-right font-display text-lg font-semibold">{entry.totalPoints || 0}</TableCell>
+                    <TableCell className="text-right tabular-nums">{winPercent(record?.won, record?.lost)}</TableCell>
                     <TableCell className="text-right tabular-nums">{entry.legsWon}:{entry.legsLost}</TableCell>
+                    <TableCell className="text-right tabular-nums">{winPercent(entry.legsWon, entry.legsLost)}</TableCell>
                     <TableCell className="text-right tabular-nums">{entry.tournamentsPlayed || 0}</TableCell>
                     <TableCell className="text-right tabular-nums">{entry.bestPlacement || '-'}</TableCell>
                     <TableCell className="text-right tabular-nums">{entry.avgPlacement ? entry.avgPlacement.toFixed(1) : '-'}</TableCell>

@@ -7,6 +7,7 @@ import { ExportMenu } from '../ExportMenu';
 import { EmptyState } from '../shared/EmptyState';
 import { cn } from '@/lib/utils';
 import { MprInfo } from '../cricket/MprInfo';
+import { winPercent } from '../../utils/standings';
 
 export function StandingsTab({ tournament, uniqueGroups, defaultQualifierIdSet, renderPlayerLink, t }) {
   const playoffsEnabled = tournament?.playoffSettings?.enabled !== false;
@@ -38,7 +39,8 @@ export function StandingsTab({ tournament, uniqueGroups, defaultQualifierIdSet, 
 
       <div>
         {uniqueGroups && uniqueGroups.length > 0 ? (
-          <div className="grid gap-4 lg:grid-cols-2">
+          // Two columns only where all 11 table columns fit, so points stay in view.
+          <div className="grid gap-4 min-[1600px]:grid-cols-2">
             {uniqueGroups.map(group => {
               const standings = group.standings || [];
               const hasData = standings.length > 0;
@@ -62,7 +64,9 @@ export function StandingsTab({ tournament, uniqueGroups, defaultQualifierIdSet, 
                             <TableHead className={num} title={t('management.played')}>{t('management.played')}</TableHead>
                             <TableHead className={num} title={t('management.won')}>{t('management.won')}</TableHead>
                             <TableHead className={num} title={t('management.lost')}>{t('management.lost')}</TableHead>
+                            <TableHead className={num} title={t('common.winPctTitle')}>{t('common.winPct')}</TableHead>
                             <TableHead className={num}>{t('management.legsWL')}</TableHead>
+                            <TableHead className={num} title={t('common.legWinPctTitle')}>{t('common.legWinPct')}</TableHead>
                             <TableHead className={num}>{t('management.legsDiff')}</TableHead>
                             <TableHead className={num}>{isCricket ? <MprInfo /> : t('management.avg')}</TableHead>
                             <TableHead className={num}>{t('management.pts')}</TableHead>
@@ -94,7 +98,9 @@ export function StandingsTab({ tournament, uniqueGroups, defaultQualifierIdSet, 
                                 <TableCell className={num}>{standing.matchesPlayed}</TableCell>
                                 <TableCell className={cn(num, 'font-medium')}>{standing.matchesWon}</TableCell>
                                 <TableCell className={num}>{standing.matchesLost}</TableCell>
+                                <TableCell className={num}>{winPercent(standing.matchesWon, standing.matchesLost)}</TableCell>
                                 <TableCell className={num}>{standing.legsWon}:{standing.legsLost}</TableCell>
+                                <TableCell className={num}>{winPercent(standing.legsWon, standing.legsLost)}</TableCell>
                                 <TableCell className={cn(num, legDiff >= 0 ? 'text-green-800 dark:text-green-400' : 'text-red-700 dark:text-red-400')}>
                                   {legDiff > 0 ? '+' : ''}{legDiff}
                                 </TableCell>

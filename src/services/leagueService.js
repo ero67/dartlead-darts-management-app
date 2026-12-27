@@ -534,6 +534,42 @@ export const leagueService = {
   },
 
 
+  // Matches won and lost per player this season, as a Map playerId -> { won, lost }.
+  // Counts the same rounds as the leaderboard's legs (rebuild_league_leaderboard):
+  // completed, and Finals only when the league counts them in the table.
+  async getLeagueMatchRecords(leagueId, finalsCount = false) {
+    const { data: tournaments, error } = await forSeason(supabase
+      .from('tournaments')
+      .select('id, league_final')
+      .eq('league_id', leagueId)
+      .eq('status', 'completed')
+      .eq('deleted', false));
+    if (error) throw error;
+    const ids = (tournaments || [])
+      .filter(t => !t.league_final || (t.league_final === 'main' && finalsCount))
+      .map(t => t.id);
+    const records = new Map();
+    if (!ids.length) return records;
+
+    const matches = await fetchAllRows(() => supabase
+      .from('matches')
+      .select('id, player1_id, player2_id, winner_id')
+      .in('tournament_id', ids)
+      .eq('status', 'completed')
+      .not('player1_id', 'is', null)
+      .not('player2_id', 'is', null)
+      .not('winner_id', 'is', null)
+      .order('id'));
+    matches.forEach(m => {
+      [m.player1_id, m.player2_id].forEach(pid => {
+        const record = records.get(pid) || { won: 0, lost: 0 };
+        record[m.winner_id === pid ? 'won' : 'lost']++;
+        records.set(pid, record);
+      });
+    });
+    return records;
+  },
+
   // Calculate placements from tournament data and award points
   async calculateTournamentPlacements(leagueId, tournamentId, tournamentData) {
     try {
