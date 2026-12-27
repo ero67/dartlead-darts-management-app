@@ -202,9 +202,10 @@ itself is not deleted.
 
 The **Leaderboard** tab shows the current season's table with the columns
 **#**, **Player**, **Form** (wins and losses of the player's last 5 league
-matches), **Points**,
-**Legs (W:L)**, **Tournaments** (rounds played), **Best** (best placement) and
-**Avg Placement**.
+matches), **Points**, **Win%** (matches won out of matches played),
+**Legs (W:L)**, **LW%** (legs won out of legs played), **Tournaments** (rounds
+played), **Best** (best placement) and **Avg Placement**. Win% and LW% are for
+information only; they do not change the ranking.
 
 Players are ranked by points. Ties are split by leg difference (legs won minus
 legs lost), then by legs won.
