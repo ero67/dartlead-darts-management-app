@@ -17,7 +17,8 @@ const KEY = 'flex min-h-11 md:min-h-12 short:min-h-7 items-center justify-center
 const NUMBER_KEY = cn(KEY, 'text-2xl md:text-4xl roomy:text-5xl short:text-2xl');
 // Shorter than a digit row: the digits are tapped on most visits, a quick key on some.
 // A neutral surface one step off the digits; green stays for OK, the one key that commits.
-const QUICK_KEY = cn(NUMBER_KEY, 'bg-secondary text-secondary-foreground hover:bg-secondary/70 active:bg-secondary/70 roomy:min-h-14');
+// Nine in a row beside the open sidebar leave ~40px each on a 1024px tablet: smaller text there.
+const QUICK_KEY = cn(NUMBER_KEY, 'bg-secondary text-secondary-foreground hover:bg-secondary/70 active:bg-secondary/70 roomy:min-h-14 md:landscape:max-xl:text-2xl');
 
 // Visit totals that come up all the time; one tap fills the readout. They get
 // their own band above the digits, never beside them: a quick key replaces
