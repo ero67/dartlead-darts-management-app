@@ -29,7 +29,7 @@ Cypress.on('window:before:load', (win) => {
 // require('./commands')
 
 // Hide fetch/XHR requests from command log
-Cypress.on('uncaught:exception', (err, runnable) => {
+Cypress.on('uncaught:exception', (err) => {
   // returning false here prevents Cypress from
   // failing the test on uncaught exceptions
   // (useful for React error boundaries)

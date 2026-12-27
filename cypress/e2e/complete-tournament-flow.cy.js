@@ -35,17 +35,7 @@ describe('Complete Tournament Flow', () => {
     cy.contains(/matches|zápasy/i).click()
     
     // Step 6: Complete all group matches
-    // Get all match cards/items
-    cy.get('body').then(($body) => {
-      // Count incomplete matches
-      const matchSelectors = [
-        '.match-card',
-        '.match-item',
-        '[class*="match"]:not([class*="completed"])',
-        'button:contains("Start Match")',
-        'button:contains("Spustiť Zápas")'
-      ]
-      
+    cy.get('body').then(() => {
       // For now, we'll use a simplified approach
       // In a real scenario, you'd complete matches via API or UI
       cy.log('Group matches should be completed here')
