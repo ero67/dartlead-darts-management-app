@@ -2,12 +2,14 @@ import React from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Card } from '@/components/ui/card';
 import { computePracticeSummary } from '../../lib/practiceSummary';
+import { describeSetup } from '../../lib/practiceGames';
 import { cn } from '@/lib/utils';
 
 const secs = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 // Personal bests across all practice games, grouped per game, with the
-// session and dart totals in the header. Also rendered inside
+// session and dart totals in the header. A card names the setup its bests were
+// compared within (the one played most). Also rendered inside
 // not-yet-migrated screens (profile), hence the own `tw` root.
 export function PracticeBests({ entries, title, compact = false }) {
   const { t } = useLanguage();
@@ -45,8 +47,8 @@ export function PracticeBests({ entries, title, compact = false }) {
     s.aroundTheClock.sessions > 0 && {
       key: 'aroundTheClock',
       rows: [
-        [t('practice.bests.fastestTime'), s.aroundTheClock.fastestSeconds === null ? dash : secs(s.aroundTheClock.fastestSeconds), '', true],
-        [t('practice.bests.fewestDarts'), s.aroundTheClock.fewestDarts ?? dash]
+        [t('practice.bests.fewestDarts'), s.aroundTheClock.fewestDarts ?? dash, '', true],
+        [t('practice.bests.fastestTime'), s.aroundTheClock.fastestSeconds === null ? dash : secs(s.aroundTheClock.fastestSeconds)]
       ]
     },
     s.cricket.sessions > 0 && {
@@ -54,7 +56,7 @@ export function PracticeBests({ entries, title, compact = false }) {
       rows: [
         [t('practice.bests.bestMpr'), num(s.cricket.bestMpr, 2), '', true],
         [t('practice.cricket.stats.bestVisit'), s.cricket.bestVisit ?? dash, s.cricket.bestVisit === null ? '' : ` ${t('common.marks').toLowerCase()}`],
-        [t('practice.bests.mostLegs'), s.cricket.mostLegs ?? dash]
+        [t('practice.bests.strongestBot'), s.cricket.strongestBot === null ? dash : t('practice.bot.name', { level: s.cricket.strongestBot })]
       ]
     }
   ].filter(Boolean);
@@ -77,7 +79,9 @@ export function PracticeBests({ entries, title, compact = false }) {
       <div className={cn('grid gap-3', compact ? 'sm:grid-cols-2' : 'sm:grid-cols-2 xl:grid-cols-4')}>
         {groups.map((group) => (
           <Card key={group.key} className="gap-0 px-4 pb-1 pt-4">
-            <span className="mb-1.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground">{t(`practice.games.${group.key}.title`)}</span>
+            <span className="mb-1.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              {t(`practice.games.${group.key}.title`)}{s[group.key].setup && ` · ${describeSetup(group.key, s[group.key].setup, t)}`}
+            </span>
             {group.rows.filter(Boolean).map(([label, value, unit = '', isHot = false]) => (
               <div key={label} className="flex items-baseline justify-between gap-3 border-t py-1.5">
                 <span className="text-sm">{label}</span>

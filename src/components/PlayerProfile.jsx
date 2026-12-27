@@ -216,7 +216,7 @@ export function PlayerProfile({ playerId, onBack, onSelectTournament, onSelectLe
     ...cricketTiles
   ];
 
-  const practiceHistory = isOwnProfile ? loadHistory() : [];
+  const practiceHistory = isOwnProfile ? loadHistory(user.id) : [];
   const showPractice = isOwnProfile && practiceHistory.length > 0;
 
   return (

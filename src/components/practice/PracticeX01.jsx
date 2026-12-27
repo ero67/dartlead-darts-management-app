@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Bot, CheckCircle, Flag, Keyboard, Target, Trophy, User, Users } from 'lucide-react';
+import { Bot, CheckCircle, Flag, Shuffle, Target, Trophy, User, Users } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { DartKeypad } from '../scoring/DartKeypad';
@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { BoardMotif, FormDots, LegPips } from '../shared/DartsAccents';
 import {
-  PracticeScreenHeader, PracticeSetup, PracticeField, PracticeChips, PracticeStepper, PracticeBotLevelPicker,
+  PracticeScreenHeader, PracticeSetup, PracticeField, PracticeChips, PracticeStepper, PracticeNumberInput, PracticeBotLevelPicker,
   PracticeSummaryBar, PracticeSummaryHeader, PracticeSummaryActions, PracticeStatGrid, PracticeBandRow,
   PracticePlay, PracticeBoard, PracticeBoardLabel, PracticeBoardValue, PracticeCheckoutHint,
   PracticeLastThrows, PracticeBoardStats, PracticeKeypad
@@ -24,18 +24,15 @@ import {
 } from '../../lib/x01Engine';
 import {
   createX01Match, matchApplyDart, matchApplyVisitTotal, matchUndoHuman, matchCanUndo,
-  matchApplySequence, matchAwardLegByBullup, matchSetStarter, matchSetScoringMode, isBotTurn, currentPlayerState, computeMatchStats, isMatch, MATCH_LEG_OPTIONS
+  matchApplySequence, matchAwardLegByBullup, matchSetStarter, isBotTurn, currentPlayerState, computeMatchStats, isMatch, MATCH_LEG_OPTIONS
 } from '../../lib/x01Match';
 import { BOT_LEVELS, getBotLevel, botThrow, legAverageSoFar, newSeed } from '../../lib/botPlayer';
-import {
-  loadActiveSession, saveActiveSession, clearActiveSession, appendHistory,
-  newSessionId, loadGameSettings, saveGameSettings
-} from '../../lib/practiceStorage';
-import { formatDuration, formatSessionDate, pluralSuffix } from '../../lib/practiceGames';
+import { formatDuration, formatSessionDate, pluralSuffix, resolveStarter, sanitizeStarter, starterOptions } from '../../lib/practiceGames';
 import { getUserDisplayName } from '../../utils/userDisplayName';
+import { usePracticeSession } from '../../hooks/usePracticeSession';
 import { useKeepScreenAwake } from '../../hooks/useKeepScreenAwake';
 import { useOnScreenKeypad } from '../../hooks/useOnScreenKeypad';
-import { hapticTap, hapticBust, hapticLegWon, hapticMatchWon } from '../../lib/haptics';
+import { hapticTap, hapticBust, hapticLegWon } from '../../lib/haptics';
 import { visitTotal } from '../../utils/dartStats';
 import checkoutData from '../../data/checkouts.json';
 
@@ -61,9 +58,32 @@ const sanitizeSettings = (saved) => {
     ? saved.legsTarget : DEFAULT_SETTINGS.legsTarget;
   // A match is always "first to N": no unlimited legs against an opponent.
   if (opponent && !MATCH_LEG_OPTIONS.includes(legsTarget)) legsTarget = DEFAULT_SETTINGS.legsTarget;
-  // 0 / 1 = a fixed starter, 'bullup' = decide at the bull when the match opens.
-  const starter = saved.starter === 1 ? 1 : saved.starter === 0 ? 0 : 'bullup';
-  return { startingScore, legsTarget, scoringMode, opponent, starter };
+  return { startingScore, legsTarget, scoringMode, opponent, starter: sanitizeStarter(saved.starter, opponent?.kind) };
+};
+
+// History entry: the device owner's stats at the top level (that is what
+// personal bests and highlights read), the opponent's underneath.
+const buildEntry = (state) => {
+  if (!isMatch(state)) return { settings: state.settings, stats: computeStats(state) };
+  const ms = computeMatchStats(state);
+  const [me, other] = state.settings.players;
+  return {
+    settings: {
+      startingScore: state.settings.startingScore,
+      legsTarget: state.settings.legsTarget,
+      scoringMode: state.settings.scoringMode,
+      opponent: { kind: other.kind, name: other.name, level: other.level ?? null },
+      starter: state.settings.starter,
+      myName: me.name
+    },
+    stats: {
+      ...ms.players[0],
+      legsFor: ms.legsFor,
+      legsAgainst: ms.legsAgainst,
+      won: ms.won,
+      opponent: { name: other.name, stats: ms.players[1] }
+    }
+  };
 };
 
 // X01 practice: solo against the board, or two people taking turns on one
@@ -74,14 +94,13 @@ export function PracticeX01() {
   const { user } = useAuth();
   const isOnScreenKeypad = useOnScreenKeypad();
 
-  const [session, setSession] = useState(() => {
-    const active = loadActiveSession();
-    return active?.game === GAME ? active.state : null;
+  const { session, setSession, settings, setSettings, summary, setSummary, start, finish, discard } = usePracticeSession(GAME, {
+    defaultSettings: DEFAULT_SETTINGS,
+    sanitize: sanitizeSettings,
+    buildEntry
   });
-  const [settings, setSettings] = useState(() => sanitizeSettings(session?.settings || loadGameSettings(GAME)));
   // "Custom" picked on the starting-score control: shows the number field.
   const [isCustomScore, setIsCustomScore] = useState(() => !STARTING_SCORES.includes(settings.startingScore));
-  const [summary, setSummary] = useState(null);
   // The finished state behind `summary`: the leg-by-leg table reads it. Not
   // persisted, so it is only there right after the session ends.
   const [finalState, setFinalState] = useState(null);
@@ -91,7 +110,6 @@ export function PracticeX01() {
   const [flash, setFlash] = useState(null); // { type: 'bust' } | { type: 'legWon', darts, by, byBullup }
   const [showBullup, setShowBullup] = useState(false); // over-long leg: decide it at the bull
   const flashTimer = useRef(null);
-  const finishTimer = useRef(null); // pending summary after the winning dart
   // Bot visit in flight: timers animating the darts and the state to commit
   const botTimers = useRef([]);
   const pendingBot = useRef(null);
@@ -99,17 +117,13 @@ export function PracticeX01() {
   const isPlaying = session !== null && summary === null;
   useKeepScreenAwake(isPlaying);
 
-  useEffect(() => {
-    if (session) saveActiveSession(GAME, session);
-  }, [session]);
-
   const clearBotTimers = () => {
     botTimers.current.forEach(clearTimeout);
     botTimers.current = [];
     pendingBot.current = null;
   };
 
-  useEffect(() => () => { clearTimeout(flashTimer.current); clearTimeout(finishTimer.current); clearBotTimers(); }, []);
+  useEffect(() => () => { clearTimeout(flashTimer.current); clearBotTimers(); }, []);
 
   const myName = (user && getUserDisplayName(user)) || t('practice.setup.you');
   const botName = (level) => t('practice.bot.name', { level });
@@ -123,52 +137,9 @@ export function PracticeX01() {
     flashTimer.current = setTimeout(() => setFlash(null), FLASH_MS);
   };
 
-  // History entry: the device owner's stats at the top level (that is what
-  // personal bests and highlights read), the opponent's underneath.
-  const buildEntry = (state) => {
-    if (isMatch(state)) {
-      const ms = computeMatchStats(state);
-      const [me, other] = state.settings.players;
-      return {
-        id: newSessionId(),
-        game: GAME,
-        settings: {
-          startingScore: state.settings.startingScore,
-          legsTarget: state.settings.legsTarget,
-          scoringMode: state.settings.scoringMode,
-          opponent: { kind: other.kind, name: other.name, level: other.level ?? null },
-          starter: state.settings.starter,
-          myName: me.name
-        },
-        stats: {
-          ...ms.players[0],
-          legsFor: ms.legsFor,
-          legsAgainst: ms.legsAgainst,
-          won: ms.won,
-          opponent: { name: other.name, stats: ms.players[1] }
-        },
-        startedAt: state.startedAt,
-        finishedAt: state.finishedAt || Date.now()
-      };
-    }
-    return {
-      id: newSessionId(),
-      game: GAME,
-      settings: state.settings,
-      stats: computeStats(state),
-      startedAt: state.startedAt,
-      finishedAt: state.finishedAt || Date.now()
-    };
-  };
-
-  const finishSession = (state) => {
-    const entry = buildEntry(state);
-    appendHistory(entry);
-    clearActiveSession();
-    hapticMatchWon();
-    setSummary(entry);
+  const finishSession = (state, summaryDelay) => {
     setFinalState(state);
-    setSession(null);
+    finish(state, summaryDelay);
   };
 
   const handleOutcome = ({ state, outcome }, thrower) => {
@@ -183,20 +154,17 @@ export function PracticeX01() {
         : state.legs[state.legs.length - 1]?.darts;
       showFlash({ type: 'legWon', darts: legDarts, by: thrower });
     }
-    if (state.finishedAt) {
-      // Let the leg-won flash land before the summary replaces the board.
-      setSession(state);
-      finishTimer.current = setTimeout(() => finishSession(state), FLASH_MS);
-      return;
-    }
-    setSession(state);
+    if (state.finishedAt) finishSession(state, FLASH_MS);
+    else setSession(state);
   };
 
   // Same rule as the tournament scorer: once both players have thrown 15
   // visits in a leg, offer to decide it at the bull. No checkout is recorded.
+  // A bot cannot throw for the bull: against one the leg is played out.
   const BULLUP_VISIT_THRESHOLD = 15;
   const legVisits = (p) => p.current.visits.length;
   const bothReachedBullupThreshold = !!(session && isMatch(session) && !session.finishedAt
+    && session.settings.players.every((p) => p.kind === 'human')
     && session.players.every((p) => legVisits(p) >= BULLUP_VISIT_THRESHOLD));
 
   // Bull-up before the first dart: whoever won it starts (StarterDialog).
@@ -204,16 +172,6 @@ export function PracticeX01() {
     if (!session || !isMatch(session)) return;
     setSession(matchSetStarter(session, starter));
   };
-  const handleStarterScoringMode = (scoringMode) => {
-    if (!session || !isMatch(session)) return;
-    setSession(matchSetScoringMode(session, scoringMode));
-    setSettings((prev) => {
-      const next = { ...prev, scoringMode };
-      saveGameSettings(GAME, next);
-      return next;
-    });
-  };
-
   const handleBullupPick = (winner) => {
     if (!session || !isMatch(session)) return;
     setShowBullup(false);
@@ -221,36 +179,28 @@ export function PracticeX01() {
     const next = matchAwardLegByBullup(session, winner);
     hapticLegWon();
     showFlash({ type: 'legWon', by: winner, byBullup: true });
-    if (next.finishedAt) {
-      setSession(next);
-      finishTimer.current = setTimeout(() => finishSession(next), FLASH_MS);
-      return;
-    }
-    setSession(next);
+    if (next.finishedAt) finishSession(next, FLASH_MS);
+    else setSession(next);
   };
 
   const handleStart = () => {
-    saveGameSettings(GAME, settings);
-    setSummary(null);
     setInputMode('single');
     setTurnTotalInput('');
-    clearTimeout(finishTimer.current);
     clearBotTimers();
-    if (settings.opponent) {
-      const second = settings.opponent.kind === 'bot'
-        ? { id: 'bot', name: botName(settings.opponent.level), kind: 'bot', level: settings.opponent.level }
+    start((s) => {
+      if (!s.opponent) return createSoloX01(s);
+      const second = s.opponent.kind === 'bot'
+        ? { id: 'bot', name: botName(s.opponent.level), kind: 'bot', level: s.opponent.level }
         : { id: 'p2', name: opponentName, kind: 'human' };
-      setSession(createX01Match({
-        startingScore: settings.startingScore,
-        legsTarget: settings.legsTarget,
-        scoringMode: settings.scoringMode,
+      return createX01Match({
+        startingScore: s.startingScore,
+        legsTarget: s.legsTarget,
+        scoringMode: s.scoringMode,
         players: [{ id: 'me', name: myName, kind: 'human' }, second],
-        starter: settings.starter,
+        starter: resolveStarter(s.starter),
         seed: newSeed()
-      }));
-    } else {
-      setSession(createSoloX01(settings));
-    }
+      });
+    });
   };
 
   const throwerState = session ? (isMatch(session) ? currentPlayerState(session) : session) : null;
@@ -349,16 +299,14 @@ export function PracticeX01() {
   // Unlimited sessions (and abandoned ones) end by hand.
   const handleFinishEarly = () => {
     if (!session) return;
-    clearTimeout(finishTimer.current);
     clearBotTimers();
     const states = isMatch(session) ? session.players : [session];
     const hasVisits = states.some(s => s.legs.length > 0 || s.current.visits.length > 0);
     if (!hasVisits) {
-      clearActiveSession();
-      setSession(null);
+      discard();
       return;
     }
-    finishSession({ ...session, finishedAt: Date.now() });
+    finishSession({ ...session, finishedAt: session.finishedAt || Date.now() });
   };
 
   const playerName = (index) => {
@@ -481,7 +429,8 @@ export function PracticeX01() {
     const setOpponent = (opponent) => setSettings(s => ({
       ...s,
       opponent,
-      legsTarget: opponent && !MATCH_LEG_OPTIONS.includes(s.legsTarget) ? DEFAULT_SETTINGS.legsTarget : s.legsTarget
+      legsTarget: opponent && !MATCH_LEG_OPTIONS.includes(s.legsTarget) ? DEFAULT_SETTINGS.legsTarget : s.legsTarget,
+      starter: sanitizeStarter(s.starter, opponent?.kind)
     }));
     const pickOpponent = (kind) => setOpponent(
       kind === 'solo' ? null
@@ -503,6 +452,7 @@ export function PracticeX01() {
         : t(settings.legsTarget === 1 ? 'practice.legCountOne' : 'practice.legCountMany', { count: settings.legsTarget });
     const starterChip = !hasOpponent ? t('practice.setup.soloPractice')
       : settings.starter === 'bullup' ? t('practice.setup.bullupDecides')
+      : settings.starter === 'random' ? t('practice.setup.randomStarts')
         : settings.starter === 0 ? t('practice.setup.youThrowFirst')
           : t('practice.setup.throwsFirst', { name: opponentName });
     const pips = settings.legsTarget !== null && settings.legsTarget <= 9 && (
@@ -526,7 +476,7 @@ export function PracticeX01() {
               {t('practice.games.x01.title')} · {t('practice.setup.newGame')}
             </h1>
             <Badge variant="secondary" className="max-w-[60%] gap-1.5 truncate">
-              {hasOpponent && settings.starter === 'bullup' ? <Target /> : <Flag />}
+              {hasOpponent && settings.starter === 'bullup' ? <Target /> : hasOpponent && settings.starter === 'random' ? <Shuffle /> : <Flag />}
               <span className="truncate">{starterChip}</span>
             </Badge>
           </div>
@@ -574,19 +524,13 @@ export function PracticeX01() {
               }}
             />
             {isCustomScore && (
-              <Input
-                className="h-11 font-display text-xl tabular-nums"
-                type="number"
-                min="2"
-                max="1001"
-                inputMode="numeric"
-                aria-label={t('practice.setup.custom')}
+              <PracticeNumberInput
+                value={settings.startingScore}
+                min={2}
+                max={1001}
+                label={t('practice.setup.custom')}
                 placeholder="2–1001"
-                value={STARTING_SCORES.includes(settings.startingScore) ? '' : settings.startingScore}
-                onChange={(e) => {
-                  const n = Number.parseInt(e.target.value, 10);
-                  if (Number.isInteger(n) && n >= 2 && n <= 1001) setSettings(s => ({ ...s, startingScore: n }));
-                }}
+                onCommit={(startingScore) => setSettings(s => ({ ...s, startingScore }))}
               />
             )}
           </PracticeField>
@@ -648,13 +592,15 @@ export function PracticeX01() {
           {hasOpponent && (
             <PracticeField label={t('practice.setup.starter')}>
               <PracticeChips
-                options={['bullup', 0, 1]}
+                options={starterOptions(opponentKind)}
                 value={settings.starter}
                 numeric={false}
                 onChange={(starter) => setSettings(s => ({ ...s, starter }))}
                 render={(i) => (i === 'bullup'
                   ? <><Target /><span className="truncate">{t('practice.setup.starterBullup')}</span></>
-                  : <span className="truncate">{i === 0 ? myName : opponentName}</span>)}
+                  : i === 'random'
+                    ? <><Shuffle /><span className="truncate">{t('practice.setup.starterRandom')}</span></>
+                    : <span className="truncate">{i === 0 ? myName : opponentName}</span>)}
               />
             </PracticeField>
           )}
@@ -785,8 +731,6 @@ export function PracticeX01() {
       {isMatch(session) && session.starterPending && (
         <StarterDialog
           players={session.players.map((_, i) => ({ name: playerName(i), legs: session.legsWon[i] }))}
-          scoringMode={session.settings.scoringMode}
-          onScoringModeChange={handleStarterScoringMode}
           onSelect={handleStarterPick}
         />
       )}

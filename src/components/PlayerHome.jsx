@@ -17,6 +17,7 @@ import { leagueService } from '../services/leagueService';
 import { getUserDisplayName } from '../utils/userDisplayName';
 import { loadActiveSession, loadHistory } from '../lib/practiceStorage';
 import { PRACTICE_GAMES } from '../lib/practiceGames';
+import { computePracticeSummary } from '../lib/practiceSummary';
 import { isCricketGame } from '../lib/cricket';
 import { upcomingRounds } from '../utils/roundSchedule';
 
@@ -25,7 +26,8 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 // Practice totals from the on-device history (same numbers the practice pages show).
 function summarizePractice(history, formatDate) {
   const now = Date.now();
-  return history.reduce((acc, entry) => {
+  const { bestAverage, bestAverageAt, setup } = computePracticeSummary(history).x01;
+  const totals = history.reduce((acc, entry) => {
     const st = entry.stats || {};
     acc.sessions += 1;
     if (entry.finishedAt && now - entry.finishedAt < WEEK_MS) acc.thisWeek += 1;
@@ -33,12 +35,13 @@ function summarizePractice(history, formatDate) {
       acc.oneEighties += st.oneEighties;
       if (!acc.lastOneEightyAt && entry.finishedAt) acc.lastOneEightyAt = formatDate(entry.finishedAt);
     }
-    if (entry.game === 'x01' && (st.totalDarts || 0) >= 9 && st.average > acc.bestAverage) {
-      acc.bestAverage = st.average;
-      acc.bestAverageAt = entry.finishedAt ? formatDate(entry.finishedAt) : null;
-    }
     return acc;
-  }, { sessions: 0, thisWeek: 0, oneEighties: 0, bestAverage: 0, bestAverageAt: null, lastOneEightyAt: null });
+  }, { sessions: 0, thisWeek: 0, oneEighties: 0, lastOneEightyAt: null });
+  return {
+    ...totals,
+    bestAverage,
+    bestAverageHint: bestAverage ? [setup.startingScore, bestAverageAt && formatDate(bestAverageAt)].filter(Boolean).join(' · ') : undefined
+  };
 }
 
 // The signed-in player's own live match: both players, legs and the running
@@ -180,7 +183,7 @@ export function PlayerHome({ onNavigate }) {
   const playerName = user ? (getUserDisplayName(user) || user?.email?.split('@')[0]) : null;
   const activePractice = loadActiveSession();
   const activeGame = activePractice ? PRACTICE_GAMES.find(g => g.id === activePractice.game) : null;
-  const practice = summarizePractice(loadHistory(), ts => new Date(ts).toLocaleDateString(locale, { day: 'numeric', month: 'short' }));
+  const practice = summarizePractice(loadHistory(user?.id), ts => new Date(ts).toLocaleDateString(locale, { day: 'numeric', month: 'short' }));
   const today = new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
 
   // "Following": the player row linked to this account, their live match and league positions.
@@ -280,7 +283,7 @@ export function PlayerHome({ onNavigate }) {
               label={t('practice.stats.bestAverage')}
               value={practice.bestAverage ? practice.bestAverage.toFixed(1) : t('practice.noStats')}
               icon={TrendingUp}
-              hint={practice.bestAverageAt || undefined}
+              hint={practice.bestAverageHint}
             />
             <StatTile
               label={t('practice.stats.oneEighties')}

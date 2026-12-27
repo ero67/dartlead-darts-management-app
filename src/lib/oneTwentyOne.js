@@ -1,7 +1,6 @@
 // The 121 game: check out the target within three visits (nine darts). Make
-// it and the target goes up by one; miss and it drops by one (or stays, per
-// settings). The starting target is also the floor: a miss there leaves the
-// target where it is, so a 121 session never drops to 120. Each round is one
+// it and the target goes up by five; miss and it drops by five, so it settles
+// at the player's level within a session. Each round is one
 // X01 leg run by x01Engine; this module tracks the rounds and owns undo.
 
 import { createSoloX01, applyDart as x01ApplyDart, applyVisitTotal as x01ApplyVisitTotal } from './x01Engine.js';
@@ -11,21 +10,25 @@ const VISITS_PER_ROUND = 3;
 export const ROUND_OPTIONS = [10, 20, null];
 export const MIN_TARGET = 41;
 export const MAX_TARGET = 170;
+export const TARGET_STEP = 5;
 const BOGEY = new Set([169, 168, 166, 165, 163, 162, 159]);
 
-const clampTarget = (n) => {
+export const clampTarget = (n) => {
   let t = Math.max(MIN_TARGET, Math.min(MAX_TARGET, n));
   while (BOGEY.has(t)) t += 1;
   return Math.min(MAX_TARGET, t);
 };
-// Never below the floor (the target the session started on).
-const stepDown = (n, floor) => { let t = n - 1; while (BOGEY.has(t)) t -= 1; return Math.max(floor, t); };
-const stepUp = (n) => { let t = n + 1; while (BOGEY.has(t)) t += 1; return Math.min(MAX_TARGET, t); };
+export const nextTarget = (target, made) => {
+  const direction = made ? 1 : -1;
+  let t = target + direction * TARGET_STEP;
+  while (BOGEY.has(t)) t += direction;
+  return Math.max(MIN_TARGET, Math.min(MAX_TARGET, t));
+};
 
 const newRound = (target, scoringMode) => ({ ...createSoloX01({ startingScore: target, legsTarget: 1, scoringMode }), undoStack: [] });
 
-export const createOneTwentyOne = ({ startTarget = 121, roundsTarget = 10, scoringMode = 'dart', onFail = 'down' } = {}) => {
-  const settings = { startTarget: clampTarget(startTarget), roundsTarget, scoringMode, onFail };
+export const createOneTwentyOne = ({ startTarget = 121, roundsTarget = 10, scoringMode = 'dart' } = {}) => {
+  const settings = { startTarget: clampTarget(startTarget), roundsTarget, scoringMode };
   return {
     settings,
     rounds: [],
@@ -60,16 +63,14 @@ const settle = (state, roundState, outcome) => {
     : roundState.current.visits.reduce((sum, v) => sum + v.darts, 0);
   const roundRecord = { target: state.target, success: legWon, darts, visits: legWon ? roundState.legs[0].visits.length : visitsUsed };
   const rounds = [...state.rounds, roundRecord];
-  const nextTarget = legWon
-    ? stepUp(state.target)
-    : (state.settings.onFail === 'down' ? stepDown(state.target, state.settings.startTarget) : state.target);
+  const target = nextTarget(state.target, legWon);
   const complete = state.settings.roundsTarget !== null && rounds.length >= state.settings.roundsTarget;
   return {
     state: {
       ...state,
       rounds,
-      target: nextTarget,
-      round: newRound(nextTarget, state.settings.scoringMode),
+      target,
+      round: newRound(target, state.settings.scoringMode),
       finishedAt: complete ? Date.now() : null,
       undoStack: pushUndo(state)
     },

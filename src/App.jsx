@@ -73,7 +73,7 @@ function NoPlayerProfile({ onBrowseTournaments, onOpenPractice }) {
   const { user } = useAuth();
   const [isEditingName, setIsEditingName] = useState(false);
   const displayName = getUserDisplayName(user);
-  const practiceEntries = loadHistory();
+  const practiceEntries = loadHistory(user?.id);
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 md:p-8">
       <Card>

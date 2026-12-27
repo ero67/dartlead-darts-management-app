@@ -62,7 +62,7 @@
     "welcomePlayer": "Vitaj, {{name}}",
     "playerIntro": "Trénuj sám, sleduj turnaje a ligy a udržuj svoj profil aktuálny.",
     "practiceTitle": "Tréning zadarmo",
-    "practiceDesc": "Sólo X01 s priemermi, úspešnosťou checkoutov a históriou na tomto zariadení.",
+    "practiceDesc": "Sólo X01 s priemermi, úspešnosťou checkoutov a históriou.",
     "practiceCta": "Začať trénovať",
     "continueSession": "Pokračovať v tréningu",
     "liveNow": "Práve sa hrá",
@@ -1435,8 +1435,10 @@
     "fiveMarkVisits": "Kolá s 5+ zásahmi"
   },
   "practice": {
+    "replaceConfirm": "Začať novú hru",
+    "replaceActive": "Máš rozohranú hru {{game}}. Ak začneš novú, rozohraná sa zahodí.",
     "title": "Tréning",
-    "subtitle": "Trénuj sám. Výsledky sa ukladajú na tomto zariadení.",
+    "subtitle": "Trénuj sám, proti kamarátovi alebo botovi.",
     "savedLocally": "Tréningy sa ukladajú na tomto zariadení.",
     "resumeTitle": "Rozohraný tréning",
     "resume": "Pokračovať",
@@ -1451,7 +1453,7 @@
       },
       "checkout": {
         "title": "Tréning checkoutov",
-        "desc": "Náhodné zakončenia od 2 do 170. Úspešnosť podľa čísla.",
+        "desc": "Náhodné zakončenia od 2 do 170. Sleduj svoju úspešnosť.",
         "short": "CO"
       },
       "oneTwentyOne": {
@@ -1471,6 +1473,8 @@
       }
     },
     "setup": {
+      "randomStarts": "Začína náhodný hráč",
+      "starterRandom": "Náhodne",
       "title": "Nový X01 tréning",
       "startingScore": "Štartovacie skóre",
       "custom": "Vlastné",
@@ -1559,6 +1563,8 @@
     "changeSettings": "Zmeniť nastavenia",
     "backToPractice": "Späť na tréning",
     "history": {
+      "confirmDeleteCloud": "Vymazať tento tréning z tohto zariadenia aj z účtu?",
+      "confirmDelete": "Vymazať tento tréning?",
       "title": "História tréningov",
       "empty": "Zatiaľ žiadne tréningy",
       "emptyHint": "Dokonči tréning a objaví sa tu.",
@@ -1583,11 +1589,13 @@
     "legWonFew": "Leg dokončený na {{count}} šípky",
     "legWonMany": "Leg dokončený na {{count}} šípok",
     "checkout": {
+      "finishedIn": "Zakončené na",
+      "inOneDart": "šípku",
       "setup": {
         "title": "Nový tréning checkoutov",
         "range": "Zakončenia",
         "attempts": "Pokusy",
-        "note": "Zadaj súčet troch šípok. Ak trafíš presne cieľ, vyberieš koľko šípok to trvalo — a či to bol double alebo prehodenie.",
+        "note": "Po troch šípkach ťukni, ako pokus skončil.",
         "subtitle": "Náhodné zakončenia, jeden náhod (tri šípky) na pokus.",
         "rangeHint": "Z akých zakončení tréner vyberá.",
         "attemptsHint": "Koľko zakončení do súhrnu."
@@ -1619,24 +1627,19 @@
         "bestStreak": "Najdlhšia séria",
         "hardest": "Najťažšie zakončenia"
       },
-      "lastAttempt": "Naposledy: {{target}}",
       "dialogHit": "Počíta sa ako zakončenie",
       "dialogBust": "Bez double — pokus neúspešný",
       "lastAttemptLabel": "Posledný pokus"
     },
     "oneTwentyOne": {
-      "rules": "Zakonči cieľ do troch náhodov (deväť šípok). Ak sa podarí, cieľ sa zvýši o jeden; ak nie, klesne o jeden — nikdy nie pod štartovací cieľ.",
+      "rules": "Zakonči cieľ do troch náhodov (deväť šípok). Ak sa podarí, cieľ sa zvýši o päť; ak nie, o päť klesne.",
       "setup": {
         "title": "Nový tréning 121",
         "startTarget": "Štartovací cieľ",
         "rounds": "Kolá",
-        "onFail": "Po neúspechu",
-        "onFail_down": "O jeden nižšie",
-        "onFail_stay": "Zostať",
         "subtitle": "Deväť šípok na cieľ, potom sa cieľ posunie.",
-        "startTargetHint": "Zároveň spodná hranica: cieľ nikdy neklesne nižšie.",
-        "roundsHint": "Koľko kôl do súhrnu.",
-        "onFailHint": "Zníženie o jeden nikdy neklesne pod {{target}}."
+        "startTargetHint": "Cieľ prvého kola.",
+        "roundsHint": "Koľko kôl do súhrnu."
       },
       "round": "Kolo {{current}}",
       "roundOf": "Kolo {{current}} / {{total}}",
@@ -1660,12 +1663,12 @@
       }
     },
     "aroundTheClock": {
-      "rules": "Traf 1 až 20 v poradí a potom bull. Vyhráva najmenej šípok a najrýchlejší čas.",
+      "rules": "Traf 1 až 20 v poradí a potom bull. Vyhráva najmenej šípok. Čas sa zastaví po minúte bez hodu.",
       "setup": {
         "title": "Nové Okolo terča",
         "mode": "Segmenty",
         "includeBull": "Zakončiť na bull",
-        "subtitle": "1 až 20 po poradí, na čas.",
+        "subtitle": "1 až 20 po poradí, na čo najmenej šípok.",
         "modeHint": "Ktorý segment sa počíta ako zásah."
       },
       "modes": {
@@ -1687,6 +1690,7 @@
       "hitCount": "{{hit}} / {{total}} trafených"
     },
     "bests": {
+      "strongestBot": "Najsilnejší porazený bot",
       "title": "Osobné rekordy",
       "profileTitle": "Tréning",
       "openPractice": "Otvoriť tréning",
@@ -1697,8 +1701,7 @@
       "bestHitRate": "Najlepšia úspešnosť",
       "fewestDarts": "Najmenej šípok",
       "fastestTime": "Najrýchlejší čas",
-      "bestMpr": "Najlepšie MPR",
-      "mostLegs": "Najviac vyhratých legov"
+      "bestMpr": "Najlepšie MPR"
     },
     "sync": {
       "signInTitle": "Nestrať svoju históriu",
@@ -1836,6 +1839,7 @@
         "points": "Body",
         "hitPercent": "Úspešnosť checkoutov",
         "successPercent": "Úspešnosť 121",
+        "highestSuccess": "Najvyšší zakončený cieľ v 121",
         "avgDartsPerTarget": "Šípky na cieľ",
         "mpr": "MPR",
         "wins": "Výhry",

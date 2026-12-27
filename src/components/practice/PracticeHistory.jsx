@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Clock, Cloud, History, Smartphone, Trash2 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -41,30 +41,34 @@ const shortDate = (day, language) => {
 
 export function PracticeHistory() {
   const { t, language } = useLanguage();
-  const { user } = useAuth();
+  const { accountId } = useAuth();
   const navigate = useNavigate();
-  const [history, setHistory] = useState(() => loadHistory());
+  const [history, setHistory] = useState(() => loadHistory(accountId));
   const [filter, setFilter] = useState('all');
   const [isShowingAll, setIsShowingAll] = useState(false);
   const [error, setError] = useState(null);
 
+  // The account can load after the page does.
+  useEffect(() => { setHistory(loadHistory(accountId)); }, [accountId]);
+
   const handleDelete = async (id) => {
+    if (!(await confirmDialog(t(accountId ? 'practice.history.confirmDeleteCloud' : 'practice.history.confirmDelete'), { destructive: true }))) return;
     setError(null);
     try {
-      setHistory(await practiceService.deleteSession(user?.id, id));
+      setHistory(await practiceService.deleteSession(accountId, id));
     } catch (err) {
       console.error('Failed to delete practice session:', err);
-      setHistory(loadHistory());
+      setHistory(loadHistory(accountId));
       setError(t('practice.sync.deleteFailed'));
     }
   };
 
   const handleClearAll = async () => {
-    if (!(await confirmDialog(t(user ? 'practice.history.confirmClearCloud' : 'practice.history.confirmClear'), { destructive: true }))) return;
+    if (!(await confirmDialog(t(accountId ? 'practice.history.confirmClearCloud' : 'practice.history.confirmClear'), { destructive: true }))) return;
     setError(null);
     try {
-      await practiceService.deleteAll(user?.id);
-      clearHistory();
+      await practiceService.deleteAll(accountId);
+      clearHistory(accountId);
       setHistory([]);
     } catch (err) {
       console.error('Failed to clear practice history:', err);
@@ -115,8 +119,8 @@ export function PracticeHistory() {
           </Button>
           <h1 className="text-2xl font-semibold tracking-tight">{t('practice.history.title')}</h1>
           <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            {user ? <Cloud className="size-3.5 text-primary" /> : <Smartphone className="size-3.5" />}
-            {user ? t('practice.sync.note') : t('practice.savedLocally')}
+            {accountId ? <Cloud className="size-3.5 text-primary" /> : <Smartphone className="size-3.5" />}
+            {accountId ? t('practice.sync.note') : t('practice.savedLocally')}
           </p>
         </div>
         {history.length > 0 && (

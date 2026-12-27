@@ -1,22 +1,22 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Keyboard, Repeat, Target, TrendingDown } from 'lucide-react';
+import { Keyboard, Repeat, Target } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { DartKeypad } from '../scoring/DartKeypad';
 import { TurnTotalKeypad } from '../scoring/TurnTotalKeypad';
+import { CheckoutDialog } from '../scoring/CheckoutDialog';
 import {
-  PracticeScreenHeader, PracticeChips, PracticeSummary, PracticeSetup, PracticeField, PracticeOptionCards,
+  PracticeScreenHeader, PracticeChips, PracticeNumberInput, PracticeSummary, PracticeSetup, PracticeField, PracticeOptionCards,
   PracticePlay, PracticeBoard, PracticeBoardLabel, PracticeBoardValue, PracticeCheckoutHint, PracticeKeypad,
   PracticeStrip
 } from './PracticeShared';
 import { stripWindow } from './practiceView';
-import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { dartFromInput, liveRemaining, displayLabel, canUndo as x01CanUndo } from '../../lib/x01Engine';
 import {
-  createOneTwentyOne, applyDart, applyVisitTotal, undo, canUndo, computeStats, visitsLeft,
+  createOneTwentyOne, applyDart, applyVisitTotal, undo, canUndo, computeStats, visitsLeft, clampTarget,
   ROUND_OPTIONS, MIN_TARGET, MAX_TARGET
 } from '../../lib/oneTwentyOne';
-import { describeSession, formatDuration, pluralSuffix } from '../../lib/practiceGames';
+import { describeSession, formatDuration, pluralSuffix, settleNumber } from '../../lib/practiceGames';
 import { usePracticeSession } from '../../hooks/usePracticeSession';
 import { useKeepScreenAwake } from '../../hooks/useKeepScreenAwake';
 import { useOnScreenKeypad } from '../../hooks/useOnScreenKeypad';
@@ -27,19 +27,23 @@ const GAME = 'oneTwentyOne';
 const FLASH_MS = 900;
 const START_OPTIONS = [61, 81, 101, 121];
 const VISITS = 3;
-const DEFAULT_SETTINGS = { startTarget: 121, roundsTarget: 10, scoringMode: 'dart', onFail: 'down' };
+const DEFAULT_SETTINGS = { startTarget: 121, roundsTarget: 10, scoringMode: 'dart' };
+
+// The nearest target that can be played; null for something that is no number.
+const settleTarget = (text) => {
+  const n = settleNumber(text, { min: MIN_TARGET, max: MAX_TARGET });
+  return n === null ? null : clampTarget(n);
+};
 
 const sanitize = (saved) => {
   if (!saved || typeof saved !== 'object') return DEFAULT_SETTINGS;
-  const startTarget = Number.isInteger(saved.startTarget) && saved.startTarget >= MIN_TARGET && saved.startTarget <= MAX_TARGET
-    ? saved.startTarget : DEFAULT_SETTINGS.startTarget;
+  const startTarget = settleTarget(saved.startTarget) ?? DEFAULT_SETTINGS.startTarget;
   const roundsTarget = saved.roundsTarget === null || ROUND_OPTIONS.includes(saved.roundsTarget)
     ? saved.roundsTarget : DEFAULT_SETTINGS.roundsTarget;
   return {
     startTarget,
     roundsTarget,
-    scoringMode: saved.scoringMode === 'turnTotal' ? 'turnTotal' : 'dart',
-    onFail: saved.onFail === 'stay' ? 'stay' : 'down'
+    scoringMode: saved.scoringMode === 'turnTotal' ? 'turnTotal' : 'dart'
   };
 };
 
@@ -73,6 +77,7 @@ export function PracticeOneTwentyOne() {
     usePracticeSession(GAME, { defaultSettings: DEFAULT_SETTINGS, sanitize, computeStats });
   const [inputMode, setInputMode] = useState('single');
   const [turnTotalInput, setTurnTotalInput] = useState('');
+  const [pendingCheckout, setPendingCheckout] = useState(null);
   const [flash, setFlash] = useState(null); // { type: 'success' | 'fail' | 'bust', target }
   const flashTimer = useRef(null);
 
@@ -92,8 +97,8 @@ export function PracticeOneTwentyOne() {
     if (outcome === 'success') { hapticLegWon(); showFlash({ type: 'success', target: state.target }); }
     else if (outcome === 'fail') { hapticBust(); showFlash({ type: 'fail', target: state.target }); }
     else if (outcome === 'bust') { hapticBust(); showFlash({ type: 'bust' }); }
-    setSession(state);
-    if (state.finishedAt) setTimeout(() => finish(state), FLASH_MS);
+    if (state.finishedAt) finish(state, FLASH_MS);
+    else setSession(state);
   };
 
   const handleDart = (number) => {
@@ -108,9 +113,19 @@ export function PracticeOneTwentyOne() {
   const handleTurnTotal = (total) => {
     if (!session || flash) return;
     hapticTap();
+    // Reaching zero: ask how many darts, and whether it was a double.
+    if (liveRemaining(session.round) === total) {
+      setPendingCheckout({ total, dartsUsed: 3, finishedOnDouble: true });
+      return;
+    }
     setTurnTotalInput('');
-    // Reaching zero is the checkout: 121 only counts success, so no darts/double dialog as in X01.
-    handleOutcome(applyVisitTotal(session, total, { finishedOnDouble: session.round.current.remaining === total }));
+    handleOutcome(applyVisitTotal(session, total));
+  };
+
+  const handleConfirmCheckout = ({ total, dartsUsed, finishedOnDouble }) => {
+    setPendingCheckout(null);
+    setTurnTotalInput('');
+    handleOutcome(applyVisitTotal(session, total, { dartsUsed, finishedOnDouble }));
   };
 
   const handleUndo = () => {
@@ -166,19 +181,14 @@ export function PracticeOneTwentyOne() {
           >
             <div className="flex flex-col gap-2">
               <PracticeChips options={START_OPTIONS} value={settings.startTarget} onChange={(startTarget) => setSettings(s => ({ ...s, startTarget }))} />
-              <Input
-                className="h-11 font-display text-xl tabular-nums"
-                type="number"
+              <PracticeNumberInput
+                value={START_OPTIONS.includes(settings.startTarget) ? '' : settings.startTarget}
                 min={MIN_TARGET}
                 max={MAX_TARGET}
-                inputMode="numeric"
+                settle={settleTarget}
+                label={t('practice.setup.custom')}
                 placeholder={t('practice.setup.custom')}
-                aria-label={t('practice.setup.custom')}
-                value={START_OPTIONS.includes(settings.startTarget) ? '' : settings.startTarget}
-                onChange={(e) => {
-                  const n = Number.parseInt(e.target.value, 10);
-                  if (Number.isInteger(n) && n >= MIN_TARGET && n <= MAX_TARGET) setSettings(s => ({ ...s, startTarget: n }));
-                }}
+                onCommit={(startTarget) => setSettings(s => ({ ...s, startTarget }))}
               />
             </div>
           </PracticeField>
@@ -190,15 +200,6 @@ export function PracticeOneTwentyOne() {
             value={roundsLabel}
           >
             <PracticeChips options={ROUND_OPTIONS} value={settings.roundsTarget} onChange={(roundsTarget) => setSettings(s => ({ ...s, roundsTarget }))} render={(n) => (n === null ? t('practice.setup.unlimited') : n)} />
-          </PracticeField>
-
-          <PracticeField
-            icon={TrendingDown}
-            label={t('practice.oneTwentyOne.setup.onFail')}
-            hint={t('practice.oneTwentyOne.setup.onFailHint', { target: settings.startTarget })}
-            value={t(`practice.oneTwentyOne.setup.onFail_${settings.onFail}`)}
-          >
-            <PracticeChips options={['down', 'stay']} value={settings.onFail} onChange={(onFail) => setSettings(s => ({ ...s, onFail }))} render={(v) => t(`practice.oneTwentyOne.setup.onFail_${v}`)} />
           </PracticeField>
 
           <PracticeField
@@ -250,6 +251,14 @@ export function PracticeOneTwentyOne() {
       title={`${t('practice.games.oneTwentyOne.title')} · ${roundText}`}
       subtitle={<>{t('practice.oneTwentyOne.stats.successes')} <b>{stats.successes}/{stats.rounds}</b></>}
     >
+      <CheckoutDialog
+        pending={pendingCheckout}
+        onChange={setPendingCheckout}
+        onCancel={() => setPendingCheckout(null)}
+        onConfirm={handleConfirmCheckout}
+        doubleOutHint={t('practice.checkout.dialogHit')}
+        bustHint={t('practice.checkout.dialogBust')}
+      />
 
       <PracticeBoard flash={boardFlash}>
         <div className="flex items-end justify-between gap-3">
