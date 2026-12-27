@@ -34,6 +34,13 @@ must equal the `package.json` version (versionCode = MAJOR*10000 + MINOR*100 + P
 Installed apps keep talking to the live database, so don't drop columns or RPCs
 the last tagged app still uses.
 
+**Every pull request adds a release note.** Before opening a PR, add what changed for
+users to `src/data/releaseNotes.js` (Slovak and English, under `everyone` or
+`managers`) and commit it in the same PR. Users see it once in the "What's new" popup
+on the dashboard, and always on `/news`. Write it for users, not developers. One note
+per day: if the top note already has that date, add the items to it. Only a PR with
+nothing a user could notice (refactoring, tests, docs) goes without; say so in the PR.
+
 ## Architecture
 
 React 19 SPA with Supabase (PostgreSQL + Auth) backend, built with Vite, deployed on Vercel.

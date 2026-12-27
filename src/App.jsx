@@ -30,6 +30,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { NotFound } from './components/NotFound';
 import { ResetPassword } from './components/ResetPassword';
 import { DeleteAccountInfo } from './components/DeleteAccountInfo';
+import { ReleaseNotesDialog, ReleaseNotesPage } from './components/ReleaseNotes';
 import { AccountDeletion } from './components/AccountDeletion';
 import { useLanguage } from './contexts/LanguageContext';
 import { tournamentService } from './services/tournamentService';
@@ -538,6 +539,7 @@ function AppContent() {
       {showChristmas && <ChristmasDecor snow={isSnowing} />}
       <ConfirmDialogHost labels={{ confirm: t('common.yes'), cancel: t('common.cancel') }} />
       <AssistantChat />
+      <ReleaseNotesDialog />
 
       <Navigation
         currentView={location.pathname}
@@ -594,6 +596,7 @@ function AppContent() {
           <Route path="/practice/cricket" element={<PracticeCricket />} />
           <Route path="/login" element={<Auth />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/news" element={<ReleaseNotesPage />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="/delete-account" element={<DeleteAccountInfo />} />
           <Route path="/create-tournament" element={

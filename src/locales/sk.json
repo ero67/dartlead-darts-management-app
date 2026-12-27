@@ -29,6 +29,14 @@
     "practice": "Tréning",
     "menu": "Menu"
   },
+  "news": {
+    "title": "Čo je nové",
+    "description": "Najnovšie zmeny v DartLeade.",
+    "everyone": "Pre všetkých",
+    "managers": "Pre manažérov",
+    "gotIt": "Rozumiem",
+    "allNews": "Všetky novinky"
+  },
   "dashboard": {
     "title": "Prehľad",
     "myDashboard": "Môj Prehľad",
