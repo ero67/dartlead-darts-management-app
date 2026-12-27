@@ -4,6 +4,21 @@
 // the day it reaches the website.
 export const releaseNotes = [
   {
+    date: '2026-12-28',
+    managers: [
+      {
+        en: {
+          title: 'QR code for your tournament',
+          text: 'Players scan it to sign up or follow live. Show it on your phone, save it to print, or leave it to the TV, which shows it before the start.',
+        },
+        sk: {
+          title: 'QR kód turnaja',
+          text: 'Hráči ho naskenujú a zaregistrujú sa alebo sledujú turnaj naživo. Ukážte ho na mobile, uložte a vytlačte, alebo ho nechajte na TV, ktorá ho ukazuje pred začiatkom.',
+        },
+      },
+    ],
+  },
+  {
     date: '2026-12-27',
     everyone: [
       {

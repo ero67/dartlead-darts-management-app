@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '../shared/EmptyState';
+import { TournamentQrButton } from '../tournament/TournamentQrButton';
 
 const initials = (name) => (name || '')
   .split(/\s+/)
@@ -16,7 +17,7 @@ const initials = (name) => (name || '')
   .join('');
 
 // Manager view: self-registration requests waiting for approval.
-export function RegistrationRequests({ registrations, error, linkCopied, onCopyLink, onApprove, onReject, processingRegId }) {
+export function RegistrationRequests({ tournament, registrations, error, linkCopied, onCopyLink, onApprove, onReject, processingRegId }) {
   const { t } = useLanguage();
   const pendingCount = registrations.filter(r => r.status === 'pending').length;
 
@@ -31,10 +32,13 @@ export function RegistrationRequests({ registrations, error, linkCopied, onCopyL
             <Badge variant="secondary" className="tabular-nums">{pendingCount} {t('registration.statusPending')}</Badge>
           )}
         </CardTitle>
-        <Button variant="outline" size="sm" onClick={onCopyLink} title={t('registration.copyLinkHint')}>
-          {linkCopied ? <Check /> : <Copy />}
-          {linkCopied ? t('registration.linkCopied') : t('registration.copyRegistrationLink')}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" className="h-auto min-h-8 shrink whitespace-normal" onClick={onCopyLink} title={t('registration.copyLinkHint')}>
+            {linkCopied ? <Check /> : <Copy />}
+            {linkCopied ? t('registration.linkCopied') : t('registration.copyRegistrationLink')}
+          </Button>
+          <TournamentQrButton tournament={tournament} size="sm" />
+        </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {error && (

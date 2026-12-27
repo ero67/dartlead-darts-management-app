@@ -1978,6 +1978,12 @@
     "noLeagues": "Zatiaľ nevytvoril žiadnu ligu.",
     "leagueMeta": "vytvorená {{date}} · hráči: {{members}} · turnaje: {{tournaments}}"
   },
+  "qr": {
+    "button": "QR kód",
+    "scanToRegister": "Naskenujte a zaregistrujte sa",
+    "scanToFollow": "Naskenujte a sledujte naživo",
+    "save": "Uložiť obrázok"
+  },
   "venue": {
     "title": "Príprava pred začiatkom",
     "description": "Pripravte TV a telefóny na zapisovanie ešte pred príchodom hráčov.",
