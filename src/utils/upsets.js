@@ -3,12 +3,13 @@
 // tournament (usePlayerStrengths with `before`), so the day's own results do
 // not explain away the surprise.
 import { matchWinProbability } from '../lib/winProbability.js';
+import { isWalkover } from './walkover.js';
 
 export const biggestUpset = (matches, strengths, maxChance = 0.4) => {
   let best = null;
   for (const m of matches) {
     const r = m.result;
-    if (m.status !== 'completed' || !r?.winner || !m.player1?.id || !m.player2?.id) continue;
+    if (m.status !== 'completed' || !r?.winner || !m.player1?.id || !m.player2?.id || isWalkover(m)) continue;
     // Strengths are X01 averages; they say nothing about a Cricket match.
     if (m.gameType === 'cricket' || r.gameType === 'cricket') continue;
     const legs = [Number(r.player1Legs) || 0, Number(r.player2Legs) || 0];

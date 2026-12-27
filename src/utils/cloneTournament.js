@@ -28,6 +28,9 @@ export function cloneTournamentPath(tournamentId, leagueId) {
 // undefined and the form keeps its own defaults for them.
 export function buildClonePrefill(source, copySuffix) {
   const { standingsCriteriaOrder, ...groupSettings } = source.groupSettings || {};
+  // Who left that night says nothing about the next one.
+  const playoffSettings = source.playoffSettings ? structuredClone(source.playoffSettings) : undefined;
+  delete playoffSettings?.withdrawnPlayers;
   const criteria = source.standingsCriteriaOrder || standingsCriteriaOrder;
   return {
     name: nextRoundName(source.name, copySuffix),
@@ -38,7 +41,7 @@ export function buildClonePrefill(source, copySuffix) {
     defaultScoringMode: source.defaultScoringMode,
     groupSettings: structuredClone(groupSettings),
     standingsCriteriaOrder: criteria ? [...criteria] : undefined,
-    playoffSettings: source.playoffSettings ? structuredClone(source.playoffSettings) : undefined,
+    playoffSettings,
     leagueId: source.leagueId || null,
     // Same venue as last time; the date is new for every round.
     venue: source.venue || undefined,

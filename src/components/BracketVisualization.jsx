@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useEffect, useState } from 'react';
 import { Medal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '../contexts/LanguageContext';
+import { isWalkover } from '../utils/walkover';
 
 // Slot geometry at scale 1, in px. MATCH_H matches the rendered card
 // (two rows + gap + padding, all em-based), so boxes centre on their slot.
@@ -257,6 +258,11 @@ export function BracketVisualization({ rounds, playoffMatches = [], scale = 1, l
         {isLive && (
           <span className="absolute -top-[0.6em] right-[0.5em] rounded-full bg-live-solid px-[0.5em] text-[0.55em] font-semibold uppercase leading-[1.6] tracking-wider text-white">
             Live
+          </span>
+        )}
+        {isCompleted && isWalkover(matchData) && (
+          <span className="absolute -top-[0.6em] right-[0.5em] rounded-full border bg-card px-[0.5em] text-[0.55em] font-medium leading-[1.6] text-muted-foreground">
+            {t('walkover.label')}
           </span>
         )}
         {renderRow(matchData.player1, legs?.player1Legs, player1Winner)}

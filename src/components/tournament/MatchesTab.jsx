@@ -10,6 +10,7 @@ import { MatchStatusBadge, PlayerScoreRow, LoginHint, MatchActions, MatchBoard }
 import { buildMatchData as buildStartData } from '../../utils/matchStart';
 import { cn } from '@/lib/utils';
 import { roundByMatch } from '../../utils/groupRounds';
+import { isWalkover } from '../../utils/walkover';
 
 // `card` bundles the match-card callbacks/flags owned by TournamentManagement:
 // user, canScore, canManage, isAdmin, isMatchActuallyLive, isMatchInLocalStorage,
@@ -185,12 +186,12 @@ export function MatchesTab({
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <MatchStatusBadge status={match.status} isLive={isLive}>
-                          {getMatchStatusText(match.status, match.id)}
+                          {isWalkover(match) ? t('walkover.label') : getMatchStatusText(match.status, match.id)}
                         </MatchStatusBadge>
                         {!isLive && <MatchBoard match={match} canManage={canManage && !!user} boardCount={tournament.boardCount} onAssign={card.handleAssignBoard} t={t} />}
                       </div>
                       <div className="flex items-center">
-                        {isCompleted && (
+                        {isCompleted && !isWalkover(match) && (
                           <Button
                             variant="ghost"
                             size="icon-sm"

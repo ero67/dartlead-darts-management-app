@@ -9,9 +9,12 @@ const ALL_PLAYERS = 9999; // "All" in the players-per-group select
 export function getQualifyingPlayers(tournament) {
   if (!tournament) return [];
 
+  // Players the manager marked as left: the next in the order moves up.
+  const left = new Set(tournament.playoffSettings?.withdrawnPlayers);
+
   // For playoff-only tournaments, all registered players qualify
   if (tournament.tournamentType === 'playoff_only') {
-    const players = tournament.players || [];
+    const players = (tournament.players || []).filter(p => !left.has(p.id));
     // League Finals carry the league-rank seed order; others stay alphabetical.
     return sortBySeedOrder(players, tournament.playoffSettings?.seedOrder);
   }
@@ -23,6 +26,7 @@ export function getQualifyingPlayers(tournament) {
   const criteriaOrder = tournament.standingsCriteriaOrder || DEFAULT_STANDINGS_CRITERIA;
   const allGroupMatches = tournament.groups.flatMap(g => g.matches || []);
   const sortByCriteria = (rows) => sortStandings(rows, criteriaOrder, allGroupMatches);
+  const rankPresent = (rows) => sortByCriteria(rows).filter(row => !left.has(row.player?.id));
   const qualificationMode = tournament.playoffSettings?.qualificationMode || 'perGroup';
   const allQualifyingPlayers = [];
 
@@ -38,7 +42,7 @@ export function getQualifyingPlayers(tournament) {
 
     tournament.groups.forEach(group => {
       if (group.standings && group.standings.length > 0) {
-        const sortedStandings = sortByCriteria(group.standings);
+        const sortedStandings = rankPresent(group.standings);
 
         // Take playersPerGroup players from this group
         for (let i = 0; i < playersPerGroup && i < sortedStandings.length; i++) {
@@ -84,7 +88,7 @@ export function getQualifyingPlayers(tournament) {
 
     tournament.groups.forEach(group => {
       if (group.standings && group.standings.length > 0) {
-        const sortedStandings = sortByCriteria(group.standings);
+        const sortedStandings = rankPresent(group.standings);
         const topPlayers = playersPerGroup === ALL_PLAYERS
           ? sortedStandings
           : sortedStandings.slice(0, playersPerGroup);

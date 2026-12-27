@@ -29,6 +29,7 @@ import { LiveMatchesTab } from './tournament/LiveMatchesTab';
 import { StartMatchDialog } from './tournament/StartMatchDialog';
 import { EditMatchPlayersDialog } from './tournament/EditMatchPlayersDialog';
 import { CorrectResultDialog } from './tournament/CorrectResultDialog';
+import { PlayerLeftDialog } from './tournament/PlayerLeftDialog';
 import { EditSettingsDialog } from './tournament/EditSettingsDialog';
 import { BoardsControl } from './tournament/BoardsControl';
 import { BoardWaitingScreen } from './tournament/BoardWaitingScreen';
@@ -45,6 +46,7 @@ import { getQualifyingPlayers } from '../utils/qualifiers';
 import { cloneTournamentPath } from '../utils/cloneTournament';
 import { nextForBoard, ownLiveMatch } from '../utils/boardWaiting';
 import { buildMatchData } from '../utils/matchStart';
+import { walkoverResult } from '../utils/walkover';
 import { cn } from '@/lib/utils';
 import { isCricketGame } from '@/lib/cricket';
 import { toast } from 'sonner';
@@ -113,6 +115,7 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
   const [showEditSettings, setShowEditSettings] = useState(false);
   const [editingMatch, setEditingMatch] = useState(null); // Match being edited
   const [correctingMatch, setCorrectingMatch] = useState(null); // Match whose result is being corrected
+  const [showPlayerLeft, setShowPlayerLeft] = useState(false);
   const [liveMatches, setLiveMatches] = useState([]);
   const [matchStatistics, setMatchStatistics] = useState(null); // Match to show statistics for
   const liveMatchesRef = useRef([]);
@@ -149,8 +152,8 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
   // Suggested scorers ("Automatic scorer assignment") — computed, not stored
   const autoScorersEnabled = tournament?.groupSettings?.autoScorerAssignment === true;
   const groupScorerByMatch = useMemo(
-    () => (autoScorersEnabled ? assignGroupScorers(tournament?.groups) : new Map()),
-    [autoScorersEnabled, tournament?.groups]
+    () => (autoScorersEnabled ? assignGroupScorers(tournament?.groups, tournament?.playoffSettings?.withdrawnPlayers) : new Map()),
+    [autoScorersEnabled, tournament?.groups, tournament?.playoffSettings?.withdrawnPlayers]
   );
   const playoffScorerByMatch = useMemo(
     () => (autoScorersEnabled ? assignPlayoffScorers(tournament?.playoffs) : new Map()),
@@ -1637,9 +1640,108 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
   };
 
   // Opens the correction dialog; applyCorrectedResult does the actual write.
-  const handleAdminCorrectMatch = (match) => setCorrectingMatch(match);
+  const handleAdminCorrectMatch = (match) => setCorrectingMatch({ ...match, legsToWin: legsToWinOf(match) });
 
-  const applyCorrectedResult = async (match, score1, score2) => {
+  // Legs a match is played to: the round's setting in the playoffs.
+  const legsToWinOf = (match) => {
+    const ctx = getBracketContext(tournament?.playoffs?.rounds, match.id);
+    return ctx
+      ? getPlayoffLegsToWin(getRoundSize(tournament.playoffs.rounds[ctx.roundIndex]), ctx.isThirdPlace)
+      : match.legsToWin || tournament.legsToWin || 3;
+  };
+
+  // Writes a result the manager entered and moves the bracket on.
+  const recordManagerResult = async (match, result) => {
+    const ctx = getBracketContext(tournament?.playoffs?.rounds, match.id);
+    if (ctx && isDownstreamBlocked(ctx)) throw new Error(t('manager.downstreamStarted'));
+
+    if (match.status === 'pending') {
+      await matchService.saveUnplayedResult({
+        ...match,
+        legsToWin: legsToWinOf(match),
+        startingScore: match.startingScore || tournament.startingScore,
+        isPlayoff: Boolean(ctx),
+        tournamentId: tournament.id
+      }, result);
+    } else {
+      await matchService.updateMatchResult(match.id, result);
+    }
+
+    if (ctx) {
+      // Advance the bracket the same way a scored match does: the RPC locks
+      // the tournament, writes only the slots this match owns and creates
+      // the next-round row with both players. Patching our own copy of the
+      // JSONB here used to overwrite results other boards had saved and
+      // left the final's row without the other semifinal winner.
+      await tournamentService.completePlayoffMatch(tournament.id, match.id, {
+        ...(match.result || {}),
+        walkover: undefined, // a corrected score replaces an earlier walkover
+        ...result,
+        player1Id: match.player1?.id,
+        player2Id: match.player2?.id,
+        player1Name: match.player1?.name,
+        player2Name: match.player2?.name,
+        manuallyCorrected: true
+      });
+    }
+  };
+
+  // Reload after manager-entered results, and finish what a scored last match would.
+  const settleManagerResults = async () => {
+    let fresh = await getTournament(tournament.id);
+    const groupMatches = (fresh?.groups || []).flatMap(g => g.matches || []);
+    if (fresh?.status !== 'completed' && !fresh?.playoffSettings?.enabled
+      && groupMatches.length > 0 && groupMatches.every(m => m.status === 'completed')) {
+      await tournamentService.updateTournamentStatus(tournament.id, 'completed');
+      fresh = await getTournament(tournament.id);
+    }
+    // Placements of a finished league round were recorded once; re-record
+    // them (an upsert) so the leaderboard follows the corrected result.
+    if (fresh?.status === 'completed' && fresh.leagueId) {
+      await leagueService.calculateTournamentPlacements(fresh.leagueId, fresh.id, fresh);
+    }
+  };
+
+  const showManagerResultError = (error) => {
+    console.error('Error saving manager result:', error);
+    toast.error(error.message === 'MATCH_STARTED' ? t('walkover.matchStarted') : error.message);
+  };
+
+  const canExcludeFromPlayoffs = !tournament?.playoffs?.rounds?.length;
+
+  // Returns true when everything was saved (the dialog then closes).
+  const handlePlayerLeft = async (player, matches) => {
+    try {
+      if (canExcludeFromPlayoffs) {
+        await tournamentService.setPlayerWithdrawn(tournament.id, player.id, true);
+        setSelectedQualifierIds(prev => prev.filter(id => id !== player.id));
+      }
+      for (const match of matches) {
+        await recordManagerResult(match, walkoverResult(match, player.id, legsToWinOf(match)));
+      }
+      await settleManagerResults();
+      toast.success(t('walkover.playerLeftSaved', { name: player.name }));
+      return true;
+    } catch (error) {
+      showManagerResultError(error);
+      // Some matches may be saved already: show what is left to do.
+      await getTournament(tournament.id).catch(() => {});
+      return false;
+    }
+  };
+
+  const handlePlayerReturned = async (player) => {
+    try {
+      await tournamentService.setPlayerWithdrawn(tournament.id, player.id, false);
+      await getTournament(tournament.id);
+      return true;
+    } catch (error) {
+      showManagerResultError(error);
+      return false;
+    }
+  };
+
+  const applyCorrectedResult = async (match, score1, score2, isWalkover) => {
     const winnerId = score1 > score2 ? match.player1?.id : (score2 > score1 ? match.player2?.id : null);
     if (!winnerId) {
       toast.error(t('manager.winnerMoreLegsError'));
@@ -1647,47 +1749,16 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
     }
 
     try {
-      const ctx = getBracketContext(tournament?.playoffs?.rounds, match.id);
-      if (ctx && isDownstreamBlocked(ctx)) {
-        toast.error(t('manager.downstreamStarted'));
-        return;
-      }
-
-      await matchService.updateMatchResult(match.id, {
+      await recordManagerResult(match, {
         winner: winnerId,
         player1Legs: score1,
-        player2Legs: score2
+        player2Legs: score2,
+        ...(isWalkover && { walkover: true })
       });
-
-      if (ctx) {
-        // Advance the bracket the same way a scored match does: the RPC locks
-        // the tournament, writes only the slots this match owns and creates
-        // the next-round row with both players. Patching our own copy of the
-        // JSONB here used to overwrite results other boards had saved and
-        // left the final's row without the other semifinal winner.
-        await tournamentService.completePlayoffMatch(tournament.id, match.id, {
-          ...(match.result || {}),
-          winner: winnerId,
-          player1Legs: score1,
-          player2Legs: score2,
-          player1Id: match.player1?.id,
-          player2Id: match.player2?.id,
-          player1Name: match.player1?.name,
-          player2Name: match.player2?.name,
-          manuallyCorrected: true
-        });
-      }
-
-      const fresh = await getTournament(tournament.id);
       setCorrectingMatch(null);
-      // Placements of a finished league round were recorded once; re-record
-      // them (an upsert) so the leaderboard follows the corrected result.
-      if (fresh?.status === 'completed' && fresh.leagueId) {
-        await leagueService.calculateTournamentPlacements(fresh.leagueId, fresh.id, fresh);
-      }
+      await settleManagerResults();
     } catch (error) {
-      console.error('Error correcting match result:', error);
-      toast.error(error.message);
+      showManagerResultError(error);
     }
   };
 
@@ -2143,6 +2214,7 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
             {canManage && user && (
               <TournamentActionsMenu
                 tournament={tournament}
+                onPlayerLeft={isTournamentRunning(tournament.status) ? () => setShowPlayerLeft(true) : null}
                 onCopy={tournament.status === 'completed' ? null : handleCopyTournament}
                 onDelete={handleDeleteTournament}
                 t={t}
@@ -2368,9 +2440,21 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
         t={t}
       />
 
+      <PlayerLeftDialog
+        open={showPlayerLeft}
+        onClose={() => setShowPlayerLeft(false)}
+        tournament={tournament}
+        players={allTournamentPlayers}
+        canExclude={canExcludeFromPlayoffs}
+        isBeingPlayed={(match) => match.status === 'in_progress' || isMatchActuallyLive(match.id)}
+        onConfirm={handlePlayerLeft}
+        onReturn={handlePlayerReturned}
+        t={t}
+      />
+
       <CorrectResultDialog
         match={correctingMatch}
-        onSave={(score1, score2) => applyCorrectedResult(correctingMatch, score1, score2)}
+        onSave={(score1, score2, isWalkover) => applyCorrectedResult(correctingMatch, score1, score2, isWalkover)}
         onCancel={() => setCorrectingMatch(null)}
         t={t}
       />

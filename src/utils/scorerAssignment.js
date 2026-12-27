@@ -4,6 +4,8 @@
 // stored, and every device derives the same names from the same tournament
 // state. Both functions return a Map of matchId -> player.
 
+import { isWalkover } from './walkover.js';
+
 // Play order of a group's matches: match_order from the DB, then insert
 // order, then id. Mirrors sortByPlayOrder in tournamentService so the hint
 // follows the order the matches are listed (and played) in.
@@ -23,8 +25,9 @@ const playsIn = (match, playerId) =>
 // Group stage: each match gets a scorer from the same group who isn't playing
 // in it. Matches are walked in play order; a player who is in the match just
 // before (still finishing) or just after (about to start) is avoided, then the
-// duty rotates to whoever has scored the least so far.
-export const assignGroupScorers = (groups) => {
+// duty rotates to whoever has scored the least so far. `leftIds` are players
+// who went home.
+export const assignGroupScorers = (groups, leftIds = []) => {
   const byMatch = new Map();
   for (const group of groups || []) {
     const players = group.players || [];
@@ -32,7 +35,7 @@ export const assignGroupScorers = (groups) => {
     const counts = new Map();
     matches.forEach((match, index) => {
       const candidates = players.filter(
-        (p) => p.id !== match.player1?.id && p.id !== match.player2?.id
+        (p) => p.id !== match.player1?.id && p.id !== match.player2?.id && !leftIds.includes(p.id)
       );
       if (candidates.length === 0) return; // 2-player group: nobody free
       const prev = matches[index - 1];
@@ -54,7 +57,7 @@ export const assignGroupScorers = (groups) => {
 
 const loserOf = (match) => {
   const winnerId = match?.result?.winner;
-  if (!winnerId || !match.player1 || !match.player2 || match.result?.isBye) return null;
+  if (!winnerId || !match.player1 || !match.player2 || match.result?.isBye || isWalkover(match)) return null;
   if (winnerId === match.player1.id) return match.player2;
   if (winnerId === match.player2.id) return match.player1;
   return null;
