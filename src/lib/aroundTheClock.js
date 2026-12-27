@@ -27,7 +27,6 @@ export const createAroundTheClock = ({ mode = 'singles', includeBull = true } = 
 });
 
 const withoutStack = (state) => {
-  // eslint-disable-next-line no-unused-vars
   const { undoStack, ...rest } = state;
   return rest;
 };

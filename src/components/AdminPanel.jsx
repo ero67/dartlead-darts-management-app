@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Briefcase, Crown, UserPlus, Mail, Check, X, AlertCircle, Loader, Users, Settings, Search, Trophy, Save, GitMerge, ArrowRight, Link as LinkIcon, Unlink, MessageCircle, Store, TreePine } from 'lucide-react';
+import { Briefcase, Crown, UserPlus, Mail, Check, X, AlertCircle, Loader, Users, Settings, Search, Trophy, Save, GitMerge, ArrowRight, Link as LinkIcon, Unlink, MessageCircle, Store, TreePine, Bug } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { tournamentService } from '../services/tournamentService';
 import { leagueService } from '../services/leagueService';
@@ -11,6 +11,7 @@ import { MatchStatsCleanup } from './MatchStatsCleanup';
 import { AssistantSettings } from './assistant/AssistantSettings';
 import { PartnerSettings } from './partners/PartnerSettings';
 import { ChristmasThemeSettings } from './ChristmasThemeSettings';
+import { CrashReports } from './CrashReports';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -62,7 +63,8 @@ const ADMIN_TABS = [
   { key: 'data', label: 'Data fixes', icon: Settings },
   { key: 'assistant', label: 'AI assistant', icon: MessageCircle },
   { key: 'partners', label: 'Partners', icon: Store },
-  { key: 'christmas', label: 'Christmas', icon: TreePine }
+  { key: 'christmas', label: 'Christmas', icon: TreePine },
+  { key: 'crashes', label: 'Crashes', icon: Bug }
 ];
 
 export function AdminPanel() {
@@ -1129,6 +1131,10 @@ export function AdminPanel() {
 
         <TabsContent value="christmas">
           <ChristmasThemeSettings />
+        </TabsContent>
+
+        <TabsContent value="crashes">
+          <CrashReports />
         </TabsContent>
 
         <TabsContent value="data" className="flex flex-col gap-6">

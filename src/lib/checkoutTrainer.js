@@ -55,7 +55,6 @@ export const createCheckoutTrainer = ({ min = 2, max = 170, oneDartOnly = false,
 };
 
 const withoutStack = (state) => {
-  // eslint-disable-next-line no-unused-vars
   const { undoStack, ...rest } = state;
   return rest;
 };

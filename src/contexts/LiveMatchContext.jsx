@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useReducer, useEffect, useState } from 'react';
+import React, { createContext, useContext, useReducer, useEffect } from 'react';
 import { useAuth } from './AuthContext';
 
 const LiveMatchContext = createContext();
@@ -45,15 +45,16 @@ function liveMatchReducer(state, action) {
         })
       };
 
-    case ACTIONS.END_LIVE_MATCH:
+    case ACTIONS.END_LIVE_MATCH: {
       const newLiveMatches = new Map(state.liveMatches);
       newLiveMatches.delete(action.payload.matchId);
       return {
         ...state,
         liveMatches: newLiveMatches
       };
+    }
 
-    case ACTIONS.UPDATE_LIVE_MATCH:
+    case ACTIONS.UPDATE_LIVE_MATCH: {
       const updatedLiveMatches = new Map(state.liveMatches);
       if (updatedLiveMatches.has(action.payload.matchId)) {
         const existing = updatedLiveMatches.get(action.payload.matchId);
@@ -67,6 +68,7 @@ function liveMatchReducer(state, action) {
         ...state,
         liveMatches: updatedLiveMatches
       };
+    }
 
     case ACTIONS.SYNC_LIVE_MATCHES:
       return {

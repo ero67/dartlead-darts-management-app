@@ -43,7 +43,6 @@ export const createX01Match = ({ startingScore = 501, legsTarget = 3, scoringMod
 export const isMatch = (state) => state?.kind === 'match';
 
 const withoutStack = (state) => {
-  // eslint-disable-next-line no-unused-vars
   const { undoStack, ...rest } = state;
   return rest;
 };

@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
+import { crashReportService } from '../services/crashReportService';
 
 // Error boundaries must be class components (React has no hook equivalent),
 // so a functional wrapper injects t() from the language context.
@@ -17,6 +18,7 @@ class ErrorBoundaryInner extends React.Component {
 
   componentDidCatch(error, info) {
     console.error('Unhandled render error:', error, info?.componentStack);
+    crashReportService.report(error, { kind: 'render', componentStack: info?.componentStack });
   }
 
   render() {
