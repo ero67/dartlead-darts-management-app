@@ -1,6 +1,7 @@
 // What's new: shown once in a popup on the dashboard, and all of it on /news.
-// For a release worth announcing, add a note ON TOP: both languages, one note
-// per day, dated the day it reaches the website. Skip small fixes.
+// Every pull request users can notice adds its items here: a new note ON TOP, or
+// the top note if it has the same date (one note per day). Both languages, dated
+// the day it reaches the website.
 export const releaseNotes = [
   {
     date: '2026-12-27',
