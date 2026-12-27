@@ -72,7 +72,7 @@ const GAME_PREVIEWS = {
   ),
   oneTwentyOne: (
     <div className="flex h-full items-end gap-1.5 px-4 py-3">
-      {[['121', 'h-6 bg-primary/70'], ['126', 'h-9 bg-primary/70'], ['131', 'h-12 bg-primary'], ['136', 'h-15 border border-dashed']].map(([n, bar], i) => (
+      {[['121', 'h-6 bg-primary/70'], ['122', 'h-9 bg-primary/70'], ['123', 'h-12 bg-primary'], ['124', 'h-15 border border-dashed']].map(([n, bar], i) => (
         <span key={n} className="flex flex-1 flex-col items-center gap-1">
           <span className={cn('font-display text-sm font-semibold', i === 2 ? 'text-foreground' : i === 3 ? 'text-muted-foreground/60' : 'text-primary')}>{n}</span>
           <span className={cn('w-full rounded-t', bar)} />

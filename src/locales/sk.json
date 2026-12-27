@@ -1632,13 +1632,17 @@
       "lastAttemptLabel": "Posledný pokus"
     },
     "oneTwentyOne": {
-      "rules": "Zakonči cieľ do troch náhodov (deväť šípok). Ak sa podarí, cieľ sa zvýši o päť; ak nie, o päť klesne.",
+      "rules": "Zakonči cieľ do troch náhodov (deväť šípok). Ak sa podarí, cieľ sa zvýši o jeden. Po neúspechu klesne o jeden alebo zostane, podľa nastavenia, ale nikdy nie pod 121.",
       "setup": {
         "title": "Nový tréning 121",
         "startTarget": "Štartovací cieľ",
         "rounds": "Kolá",
         "subtitle": "Deväť šípok na cieľ, potom sa cieľ posunie.",
-        "startTargetHint": "Cieľ prvého kola.",
+        "startTargetHint": "Cieľ prvého kola. Najnižší je 121.",
+        "onFail": "Po neúspechu",
+        "onFail_down": "O jeden nižšie",
+        "onFail_stay": "Zostať",
+        "onFailHint": "Ak nezakončíš 122, vrátiš sa na 121 alebo zostaneš na 122.",
         "roundsHint": "Koľko kôl do súhrnu."
       },
       "round": "Kolo {{current}}",

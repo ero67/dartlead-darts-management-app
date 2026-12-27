@@ -1,16 +1,15 @@
 // The 121 game: check out the target within three visits (nine darts). Make
-// it and the target goes up by five; miss and it drops by five, so it settles
-// at the player's level within a session. Each round is one
-// X01 leg run by x01Engine; this module tracks the rounds and owns undo.
+// it and the target goes up by one; miss and it goes back by one or stays, per
+// settings. 121 is the lowest target there is. Each round is one X01 leg run by
+// x01Engine; this module tracks the rounds and owns undo.
 
 import { createSoloX01, applyDart as x01ApplyDart, applyVisitTotal as x01ApplyVisitTotal } from './x01Engine.js';
 
 const UNDO_LIMIT = 300;
 const VISITS_PER_ROUND = 3;
 export const ROUND_OPTIONS = [10, 20, null];
-export const MIN_TARGET = 41;
+export const MIN_TARGET = 121;
 export const MAX_TARGET = 170;
-export const TARGET_STEP = 5;
 const BOGEY = new Set([169, 168, 166, 165, 163, 162, 159]);
 
 export const clampTarget = (n) => {
@@ -20,15 +19,15 @@ export const clampTarget = (n) => {
 };
 export const nextTarget = (target, made) => {
   const direction = made ? 1 : -1;
-  let t = target + direction * TARGET_STEP;
+  let t = target + direction;
   while (BOGEY.has(t)) t += direction;
   return Math.max(MIN_TARGET, Math.min(MAX_TARGET, t));
 };
 
 const newRound = (target, scoringMode) => ({ ...createSoloX01({ startingScore: target, legsTarget: 1, scoringMode }), undoStack: [] });
 
-export const createOneTwentyOne = ({ startTarget = 121, roundsTarget = 10, scoringMode = 'dart' } = {}) => {
-  const settings = { startTarget: clampTarget(startTarget), roundsTarget, scoringMode };
+export const createOneTwentyOne = ({ startTarget = 121, roundsTarget = 10, scoringMode = 'dart', onFail = 'down' } = {}) => {
+  const settings = { startTarget: clampTarget(startTarget), roundsTarget, scoringMode, onFail };
   return {
     settings,
     rounds: [],
@@ -63,7 +62,8 @@ const settle = (state, roundState, outcome) => {
     : roundState.current.visits.reduce((sum, v) => sum + v.darts, 0);
   const roundRecord = { target: state.target, success: legWon, darts, visits: legWon ? roundState.legs[0].visits.length : visitsUsed };
   const rounds = [...state.rounds, roundRecord];
-  const target = nextTarget(state.target, legWon);
+  const isStaying = !legWon && state.settings.onFail === 'stay';
+  const target = isStaying ? state.target : nextTarget(state.target, legWon);
   const complete = state.settings.roundsTarget !== null && rounds.length >= state.settings.roundsTarget;
   return {
     state: {
