@@ -1485,6 +1485,7 @@ export const leagueService = {
         .select('id, tournament_id, player1_id, player2_id, winner_id, player1_legs, player2_legs, game_type, result, is_playoff, playoff_round, completed_at')
         .in('tournament_id', tournaments.map(t => t.id))
         .eq('status', 'completed')
+        .is('result->>walkover', null) // nobody played those
         .or(`and(player1_id.eq.${player1Id},player2_id.eq.${player2Id}),and(player1_id.eq.${player2Id},player2_id.eq.${player1Id})`);
       if (error) throw error;
 
