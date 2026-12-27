@@ -2039,5 +2039,23 @@
         "action": "Open round"
       }
     }
+  },
+  "walkover": {
+    "label": "Walkover",
+    "absent": "{{name}} is absent",
+    "hint": "The opponent wins without playing. It counts in the tables, but not in career statistics.",
+    "matchStarted": "This match has already started on a board or is finished. Refresh the page and check it.",
+    "playerLeft": "Player left",
+    "playerLeftHint": "Use this when someone goes home before their matches are over. Results already played stay.",
+    "choosePlayer": "Choose a player",
+    "affected": "Matches that become walkovers: {{count}}. These opponents win without playing:",
+    "noneAffected": "This player has no matches left to play.",
+    "notInPlayoffs": "This player will not go through to the playoffs. The next one in the order takes the place.",
+    "stillPlaying": "{{name}} has a match in progress. Finish or reset it first.",
+    "confirmLeft": "Mark as left",
+    "playerLeftSaved": "{{name}} is marked as left.",
+    "alreadyLeft": "Already left",
+    "backIn": "Back in",
+    "backInHint": "Back in lets the player qualify again. To play a walkover after all, reset that match."
   }
 }

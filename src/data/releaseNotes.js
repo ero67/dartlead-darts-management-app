@@ -16,6 +16,16 @@ export const releaseNotes = [
           text: 'Hráči ho naskenujú a zaregistrujú sa alebo sledujú turnaj naživo. Ukážte ho na mobile, uložte a vytlačte, alebo ho nechajte na TV, ktorá ho ukazuje pred začiatkom.',
         },
       },
+      {
+        en: {
+          title: 'When a player leaves early',
+          text: 'Choose Player left in the tournament menu. Their unplayed matches become walkovers, and the next player takes their playoff place. For a single match, use the pencil on its card.',
+        },
+        sk: {
+          title: 'Keď hráč odíde skôr',
+          text: 'V ponuke turnaja vyberte Hráč odišiel. Jeho neodohrané zápasy sa skončia kontumačne a miesto v play-off dostane ďalší v poradí. Pri jednom zápase použite ceruzku na jeho karte.',
+        },
+      },
     ],
   },
   {

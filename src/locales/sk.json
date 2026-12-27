@@ -2039,5 +2039,23 @@
         "action": "Otvoriť kolo"
       }
     }
+  },
+  "walkover": {
+    "label": "Kontumácia",
+    "absent": "Chýba {{name}}",
+    "hint": "Súper vyhrá bez hry. Výsledok sa počíta do tabuliek, ale nie do osobných štatistík.",
+    "matchStarted": "Tento zápas sa už začal na niektorom terči alebo je dohraný. Obnovte stránku a skontrolujte ho.",
+    "playerLeft": "Hráč odišiel",
+    "playerLeftHint": "Použite, keď niekto odíde domov skôr, než odohrá všetky zápasy. Už odohrané výsledky ostávajú.",
+    "choosePlayer": "Vyberte hráča",
+    "affected": "Zápasy, ktoré sa skončia kontumačne: {{count}}. Bez hry vyhrajú títo súperi:",
+    "noneAffected": "Tento hráč už nemá žiadny neodohraný zápas.",
+    "notInPlayoffs": "Tento hráč nepostúpi do play-off. Jeho miesto dostane ďalší v poradí.",
+    "stillPlaying": "{{name}} má rozohraný zápas. Najprv ho dohrajte alebo resetujte.",
+    "confirmLeft": "Označiť odchod",
+    "playerLeftSaved": "Odchod zaznamenaný: {{name}}.",
+    "alreadyLeft": "Už odišli",
+    "backIn": "Vrátiť do hry",
+    "backInHint": "Po vrátení môže hráč opäť postúpiť. Ak sa má kontumovaný zápas predsa odohrať, resetujte ho."
   }
 }

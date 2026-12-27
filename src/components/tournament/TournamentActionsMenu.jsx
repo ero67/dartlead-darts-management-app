@@ -1,5 +1,5 @@
 import React from 'react';
-import { CopyPlus, MoreHorizontal, Trash2 } from 'lucide-react';
+import { CopyPlus, MoreHorizontal, Trash2, UserX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -7,8 +7,8 @@ import {
 
 // The tournament header's rarely used actions, kept out of the button row so
 // Start / TV / Edit stay the obvious ones and Delete is never one tap away.
-export function TournamentActionsMenu({ tournament, onCopy, onDelete, t }) {
-  if (!onCopy && !onDelete) return null;
+export function TournamentActionsMenu({ tournament, onPlayerLeft, onCopy, onDelete, t }) {
+  if (!onPlayerLeft && !onCopy && !onDelete) return null;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -17,13 +17,19 @@ export function TournamentActionsMenu({ tournament, onCopy, onDelete, t }) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-52">
+        {onPlayerLeft && (
+          <DropdownMenuItem onClick={onPlayerLeft}>
+            <UserX />
+            {t('walkover.playerLeft')}
+          </DropdownMenuItem>
+        )}
         {onCopy && (
           <DropdownMenuItem onClick={onCopy}>
             <CopyPlus />
             {tournament.leagueId ? t('tournaments.nextRound') : t('tournaments.duplicate')}
           </DropdownMenuItem>
         )}
-        {onCopy && onDelete && <DropdownMenuSeparator />}
+        {(onPlayerLeft || onCopy) && onDelete && <DropdownMenuSeparator />}
         {onDelete && (
           <DropdownMenuItem variant="destructive" onClick={onDelete}>
             <Trash2 />

@@ -1692,18 +1692,20 @@ export const tournamentService = {
         { data: playoffMatches },
         { data: recentRaw }
       ] = await Promise.all([
-        // Win/loss from matches
+        // Win/loss from matches. Walkovers count in the tables, not in a career.
         supabase
           .from('matches')
           .select('id, winner_id, game_type, player1_legs, player2_legs')
           .eq('player1_id', playerId)
           .eq('status', 'completed')
+          .is('result->>walkover', null)
           .in('tournament_id', scopeIds),
         supabase
           .from('matches')
           .select('id, winner_id, game_type, player1_legs, player2_legs')
           .eq('player2_id', playerId)
           .eq('status', 'completed')
+          .is('result->>walkover', null)
           .in('tournament_id', scopeIds),
         // 180s (X01), Cricket marks, and the X01 totals for matches without
         // a match_player_stats row: only these result fields, not the full
@@ -1723,7 +1725,8 @@ export const tournamentService = {
           .or(`player1_id.eq.${playerId},player2_id.eq.${playerId}`)
           .eq('status', 'completed')
           .in('tournament_id', scopeIds)
-          .not('result', 'is', null),
+          .not('result', 'is', null)
+          .is('result->>walkover', null),
         // Knockout matches for placements (see below)
         tournamentIds.length > 0
           ? supabase
@@ -1746,6 +1749,7 @@ export const tournamentService = {
           .or(`player1_id.eq.${playerId},player2_id.eq.${playerId}`)
           .eq('status', 'completed')
           .in('tournament_id', scopeIds)
+          .is('result->>walkover', null)
           .order('updated_at', { ascending: false })
           .limit(10)
       ]);
@@ -2205,6 +2209,25 @@ export const tournamentService = {
     }
   },
 
+  // Mark a player as gone home (or back in). Whoever left does not qualify for
+  // the playoffs (utils/qualifiers.js).
+  async setPlayerWithdrawn(tournamentId, playerId, hasLeft) {
+    const { data, error } = await supabase
+      .from('tournaments').select('playoff_settings').eq('id', tournamentId).single();
+    if (error) throw error;
+    const others = (data.playoff_settings?.withdrawnPlayers || []).filter(id => id !== playerId);
+    const { error: updateError } = await supabase
+      .from('tournaments')
+      .update({
+        playoff_settings: { ...data.playoff_settings, withdrawnPlayers: hasLeft ? [...others, playerId] : others },
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', tournamentId)
+      .select('id')
+      .single();
+    if (updateError) throw updateError;
+  },
+
   // Update tournament settings
   async updateTournamentSettings(tournamentId, settings) {
     try {
@@ -2607,6 +2630,48 @@ export const matchService = {
     }
   },
 
+  // Result for a match nobody has scored: a walkover or a score typed in by the
+  // manager. Writes only while the match is still pending, so a board that has
+  // just started it is never overwritten (throws MATCH_STARTED).
+  async saveUnplayedResult(match, result) {
+    const row = {
+      status: 'completed',
+      winner_id: result.winner,
+      player1_legs: result.player1Legs,
+      player2_legs: result.player2Legs,
+      legs_to_win: match.legsToWin,
+      result: { ...result, manuallyCorrected: true },
+      completed_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    };
+    const { data, error } = await supabase
+      .from('matches')
+      .update(row)
+      .eq('id', match.id)
+      .eq('status', 'pending')
+      .select('id')
+      .maybeSingle();
+    if (error) throw error;
+    if (data) return;
+    if (!match.isPlayoff) throw new Error('MATCH_STARTED');
+
+    // First-round playoff matches get their row only when scoring starts.
+    const { error: insertError } = await supabase.from('matches').insert({
+      ...row,
+      id: match.id,
+      tournament_id: match.tournamentId,
+      player1_id: match.player1.id,
+      player2_id: match.player2.id,
+      starting_score: match.startingScore || 501,
+      is_playoff: true,
+      playoff_round: match.playoffRound,
+      playoff_match_number: match.playoffMatchNumber
+    });
+    // Duplicate id: the row exists after all, so the match is no longer pending.
+    if (insertError?.code === '23505') throw new Error('MATCH_STARTED');
+    if (insertError) throw insertError;
+  },
+
 // Manually update match result (for manager override)
   async updateMatchResult(matchId, matchResult) {
     try {
@@ -2628,6 +2693,7 @@ export const matchService = {
         winner: matchResult.winner,
         player1Legs: matchResult.player1Legs,
         player2Legs: matchResult.player2Legs,
+        walkover: undefined, // a typed-in score replaces an earlier walkover
         manuallyCorrected: true
       };
 

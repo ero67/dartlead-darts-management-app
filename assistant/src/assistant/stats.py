@@ -140,6 +140,7 @@ def get_player_stats(player_id: str, league_id: str | None = None, last_n: int |
              .select(f"id, player1_id, winner_id, game_type, {fields}")
              .or_(f"player1_id.eq.{player_id},player2_id.eq.{player_id}")
              .eq("status", "completed")
+             .is_("result->>walkover", "null")  # nobody played those, as on the profile page
              .in_("tournament_id", tournament_ids)
              .order("updated_at", desc=True))
     matches = (query.limit(last_n) if last_n else query).execute().data
@@ -207,6 +208,7 @@ def get_recent_matches(player_id: str, n: int = 5) -> dict:
                        " player1:players!matches_player1_id_fkey(name), player2:players!matches_player2_id_fkey(name)")
                .or_(f"player1_id.eq.{player_id},player2_id.eq.{player_id}")
                .eq("status", "completed")
+               .is_("result->>walkover", "null")
                .in_("tournament_id", list(tournaments))
                .order("updated_at", desc=True)
                .limit(n)
@@ -290,6 +292,7 @@ def get_head_to_head(player_id: str, opponent_id: str | None = None) -> dict:
                        " player1:players!matches_player1_id_fkey(name), player2:players!matches_player2_id_fkey(name)")
                .or_(f"player1_id.eq.{player_id},player2_id.eq.{player_id}")
                .eq("status", "completed")
+               .is_("result->>walkover", "null")
                .in_("tournament_id", list(tournaments))
                .execute().data)
 

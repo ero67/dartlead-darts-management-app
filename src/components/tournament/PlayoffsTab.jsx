@@ -11,6 +11,7 @@ import { mergeBracketRounds } from '../../utils/bracketView';
 import { roundLabel } from '../../utils/playoffRoundName';
 import { MatchStatusBadge, PlayerScoreRow, LoginHint, MatchActions, MatchBoard } from './MatchCardParts';
 import { buildMatchData as buildStartData } from '../../utils/matchStart';
+import { isWalkover } from '../../utils/walkover';
 import { cn } from '@/lib/utils';
 
 function StartPlayoffsSection({
@@ -306,7 +307,6 @@ export function PlayoffsTab(props) {
                       const isLive = isMatchActuallyLive(match.id);
                       const isLiveHere = isMatchInLocalStorage(match.id);
                       const hasBothPlayers = !!(match.player1 && match.player2);
-                      const hasRow = match !== bracketMatch;
                       const isByeSlot = match.status === 'pending' && ((match.player1 && !match.player2) || (!match.player1 && match.player2));
                       const live = liveInfoById.get(match.id);
                       const buildMatchData = (kind) => {
@@ -323,7 +323,7 @@ export function PlayoffsTab(props) {
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
                               <MatchStatusBadge status={match.status} isLive={isLive}>
-                                {getMatchStatusText(match.status, match.id)}
+                                {isWalkover(match) ? t('walkover.label') : getMatchStatusText(match.status, match.id)}
                               </MatchStatusBadge>
                               {!isLive && <MatchBoard match={match} canManage={canManage && !!user} boardCount={tournament.boardCount} onAssign={card.handleAssignBoard} t={t} />}
                             </div>
@@ -339,7 +339,7 @@ export function PlayoffsTab(props) {
                                   <Users />
                                 </Button>
                               )}
-                              {isCompleted && (
+                              {isCompleted && !isWalkover(match) && (
                                 <Button
                                   variant="ghost"
                                   size="icon-sm"
@@ -352,7 +352,7 @@ export function PlayoffsTab(props) {
                               )}
                               {/* Pending with both players: enter the result
                                   (or a walkover) without scoring it. */}
-                              {canManage && user && (match.status !== 'pending' || (hasBothPlayers && hasRow && !isLive)) && (
+                              {canManage && user && (match.status !== 'pending' || (hasBothPlayers && !isLive)) && (
                                 <>
                                   {match.status !== 'pending' && (
                                     <Button

@@ -334,6 +334,27 @@ A manager can fix a match from the match card on the **Matches** or
 The **Manager Panel** → **Match Fixes** tab offers the same reset and manual result
 for any match of the manager's tournaments.
 
+## Walkovers and players who leave
+
+A walkover is a match won without playing because the opponent is absent.
+
+- **One match:** open **Manual Match Result** (pencil icon) on a match that has
+  not started, press the button that says who is absent and **Save Result**. The
+  opponent wins with all the legs needed, for example 3:0.
+- **A player goes home:** open the tournament's **More actions** menu (three
+  dots) → **Player left**, choose the player and press **Mark as left**. All
+  their unplayed matches become walkovers. Results already played stay. A match
+  in progress must be finished or reset first. If a player leaves during the
+  playoffs and another match for them comes up later (the 3rd place match), do
+  the same again.
+
+A player marked as left before the playoffs start does not qualify, and the next
+one in the order takes the place. **Back in** in the same window lets them
+qualify again. To play a walkover after all, use **Reset Match to Pending**.
+
+Walkovers count in the group and league tables like any other win. They do not
+count in the player's career record, recent matches or head-to-head.
+
 ## Scorers
 
 Scorers are registered users allowed to count a tournament's matches on their
