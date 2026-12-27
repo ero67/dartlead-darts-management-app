@@ -205,7 +205,8 @@ Playoff-only tournaments do not have the Groups, Matches and Standings tabs.
 ## Standings and tie-break order
 
 The **Standings** tab shows each group's table with the columns **Pos**,
-**Player**, **P** (played), **W** (won), **L** (lost), **Legs**, **+/-** (leg
+**Player**, **P** (played), **W** (won), **L** (lost), **Win%** (matches won out
+of matches played), **Legs**, **LW%** (legs won out of legs played), **+/-** (leg
 difference), **Avg** and **Pts**. A win gives 3 points. Players who would
 advance to the playoffs are marked **Qualifies**, the others **Eliminated**.
 

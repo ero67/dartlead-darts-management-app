@@ -8,6 +8,16 @@ export const releaseNotes = [
     everyone: [
       {
         en: {
+          title: 'Win% and LW% in the tables',
+          text: 'League and tournament tables now show the share of matches (Win%) and legs (LW%) each player has won.',
+        },
+        sk: {
+          title: 'Win% a LW% v tabuľkách',
+          text: 'Tabuľky líg a turnajov ukazujú, koľko percent zápasov (Win%) a legov (LW%) hráč vyhral.',
+        },
+      },
+      {
+        en: {
           title: 'Bigger scoring on tablets',
           text: 'Scores, digits and quick totals now fill the tablet screen, upright or on its side. Totals three darts cannot make, like 179, are refused.',
         },

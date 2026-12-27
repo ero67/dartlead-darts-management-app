@@ -54,6 +54,12 @@ const rankTied = (rows, criteria, matches) => {
   return ranked;
 };
 
+// Win% and LW% in the tables: "62%", or "-" before anything was played.
+export const winPercent = (won, lost) => {
+  const played = (won || 0) + (lost || 0);
+  return played > 0 ? `${Math.round(((won || 0) / played) * 100)}%` : '-';
+};
+
 // rows: standings rows ({ player, matchesWon, legsWon, legsLost, average }).
 // matches: the group's matches (or several groups'); only those between
 // tied players count. Returns a new array.
