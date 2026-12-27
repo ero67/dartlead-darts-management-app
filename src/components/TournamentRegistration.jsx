@@ -652,6 +652,7 @@ export function TournamentRegistration({ tournament, onBack, onDeleteTournament 
         <div className="flex min-w-0 flex-col gap-6 lg:order-last">
           {canManage && (
             <RegistrationRequests
+              tournament={tournament}
               registrations={registrations}
               error={registrationError}
               linkCopied={linkCopied}

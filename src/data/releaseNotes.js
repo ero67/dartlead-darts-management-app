@@ -8,6 +8,16 @@ export const releaseNotes = [
     managers: [
       {
         en: {
+          title: 'QR code for your tournament',
+          text: 'Players scan it to sign up or follow live. Show it on your phone, save it to print, or leave it to the TV, which shows it before the start.',
+        },
+        sk: {
+          title: 'QR kód turnaja',
+          text: 'Hráči ho naskenujú a zaregistrujú sa alebo sledujú turnaj naživo. Ukážte ho na mobile, uložte a vytlačte, alebo ho nechajte na TV, ktorá ho ukazuje pred začiatkom.',
+        },
+      },
+      {
+        en: {
           title: 'When a player leaves early',
           text: 'Choose Player left in the tournament menu. Their unplayed matches become walkovers, and the next player takes their playoff place. For a single match, use the pencil on its card.',
         },

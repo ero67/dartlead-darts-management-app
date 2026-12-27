@@ -1978,6 +1978,12 @@
     "noLeagues": "Has not created a league yet.",
     "leagueMeta": "created {{date}} · {{members}} members · {{tournaments}} tournaments"
   },
+  "qr": {
+    "button": "QR code",
+    "scanToRegister": "Scan to sign up",
+    "scanToFollow": "Scan to follow live",
+    "save": "Save image"
+  },
   "venue": {
     "title": "Before you start",
     "description": "Set up the TV and the scoring phones before players arrive.",

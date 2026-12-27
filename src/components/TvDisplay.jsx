@@ -33,6 +33,8 @@ import { liveStatsLine, liveX01Stats } from '../utils/liveMatchStats';
 import { isCricketGame } from '../lib/cricket';
 import { x01Leaderboards } from '../utils/tournamentStats';
 import { PartnerStrip } from './shared/PartnerStrip';
+import { QrCode } from './shared/QrCode';
+import { getPublicAppUrl } from '../utils/publicUrl';
 
 // TV / wall display for a tournament: no login, no navigation, read from
 // across the room. The screen follows the stage of the night (utils/tvStage):
@@ -756,32 +758,38 @@ export function TvDisplay() {
     );
   };
 
-  // Before the start: who is playing, by group once drawn.
+  // Before the start: who is playing, by group once drawn, and the code to sign up.
   const renderWelcome = () => {
     const players = tournament.players || [];
     const drawn = (tournament.groups || []).filter((g) => (g.standings || g.players || []).length > 0);
     return (
-      <div className="flex flex-col gap-6 tv:h-full">
-        <div className="flex items-baseline gap-5">
-          <span className="font-display text-6xl font-semibold leading-none tv:text-[7rem]">{players.length}</span>
-          <span className="text-2xl text-muted-foreground tv:text-[2.25rem]">{t('tv.sceneWelcome')}</span>
+      <div className="tv:grid tv:h-full tv:grid-cols-[minmax(0,1fr)_24rem] tv:grid-rows-[minmax(0,1fr)] tv:gap-10">
+        <div className="flex min-h-0 flex-col gap-6">
+          <div className="flex items-baseline gap-5">
+            <span className="font-display text-6xl font-semibold leading-none tv:text-[7rem]">{players.length}</span>
+            <span className="text-2xl text-muted-foreground tv:text-[2.25rem]">{t('tv.sceneWelcome')}</span>
+          </div>
+          {drawn.length > 0 ? (
+            <div className={cn('grid min-h-0 flex-1 gap-5', drawn.length > 1 && 'tv:grid-cols-2', drawn.length > 2 && 'tv:grid-cols-4')}>
+              {drawn.map((g) => (
+                <Card key={g.id} className="min-h-0 gap-2 overflow-hidden px-6 py-5">
+                  <h2 className="text-xl font-semibold text-primary tv:text-[1.75rem]">{g.name}</h2>
+                  {(g.standings ? g.standings.map((s) => s.player) : g.players).map((p) => (
+                    <span key={p.id} className="truncate text-xl tv:text-[1.75rem]">{p.name}</span>
+                  ))}
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <div className="columns-2 gap-10 text-xl tv:columns-4 tv:text-[1.875rem]">
+              {players.map((p) => <div key={p.id} className="truncate py-1">{p.name}</div>)}
+            </div>
+          )}
         </div>
-        {drawn.length > 0 ? (
-          <div className={cn('grid min-h-0 flex-1 gap-5', drawn.length > 1 && 'tv:grid-cols-2', drawn.length > 2 && 'tv:grid-cols-4')}>
-            {drawn.map((g) => (
-              <Card key={g.id} className="min-h-0 gap-2 overflow-hidden px-6 py-5">
-                <h2 className="text-xl font-semibold text-primary tv:text-[1.75rem]">{g.name}</h2>
-                {(g.standings ? g.standings.map((s) => s.player) : g.players).map((p) => (
-                  <span key={p.id} className="truncate text-xl tv:text-[1.75rem]">{p.name}</span>
-                ))}
-              </Card>
-            ))}
-          </div>
-        ) : (
-          <div className="columns-2 gap-10 text-xl tv:columns-4 tv:text-[1.875rem]">
-            {players.map((p) => <div key={p.id} className="truncate py-1">{p.name}</div>)}
-          </div>
-        )}
+        <div className="hidden flex-col gap-4 self-center text-center tv:flex">
+          <QrCode value={`${getPublicAppUrl()}/tournament/${id}`} label={t('qr.scanToRegister')} className="w-full rounded-2xl" />
+          <span className="text-[2rem] font-semibold leading-tight">{t('qr.scanToRegister')}</span>
+        </div>
       </div>
     );
   };

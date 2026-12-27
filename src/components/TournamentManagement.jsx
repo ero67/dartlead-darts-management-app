@@ -34,6 +34,7 @@ import { EditSettingsDialog } from './tournament/EditSettingsDialog';
 import { BoardsControl } from './tournament/BoardsControl';
 import { BoardWaitingScreen } from './tournament/BoardWaitingScreen';
 import { TournamentActionsMenu } from './tournament/TournamentActionsMenu';
+import { TournamentQrButton } from './tournament/TournamentQrButton';
 import { playoffRoundName } from '../utils/playoffRoundName';
 import { TournamentCrumbs } from './tournament/TournamentCrumbs';
 import { supabase } from '../lib/supabase';
@@ -2193,6 +2194,7 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
                 {t('management.tvMode')}
               </a>
             </Button>
+            {canManage && user && tournament.status !== 'completed' && <TournamentQrButton tournament={tournament} />}
             {canManage && user && (
               <Button
                 variant="outline"
