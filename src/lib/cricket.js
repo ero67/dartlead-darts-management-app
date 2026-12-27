@@ -64,7 +64,6 @@ export const GAME_TYPES = ['x01', 'cricket'];
 export const isCricketGame = (gameType) => gameType === 'cricket';
 
 const withoutStack = (state) => {
-  // eslint-disable-next-line no-unused-vars
   const { undoStack, ...rest } = state;
   return rest;
 };

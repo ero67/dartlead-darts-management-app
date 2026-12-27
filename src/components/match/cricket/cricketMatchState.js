@@ -76,7 +76,6 @@ export const cricketStateFromRow = (row, { legsTarget, players }) => {
 export const cricketMatchResult = (state, match) => {
   const stats = computeCricketStats(state);
   const playerStats = (p) => {
-    // eslint-disable-next-line no-unused-vars
     const { legsWon, ...s } = stats.players[p];
     return {
       ...s,

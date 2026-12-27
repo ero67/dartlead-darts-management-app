@@ -104,7 +104,6 @@ export const isSessionComplete = (state) =>
   state.settings.legsTarget !== null && state.legs.length >= state.settings.legsTarget;
 
 const withoutStack = (state) => {
-  // eslint-disable-next-line no-unused-vars
   const { undoStack, ...rest } = state;
   return rest;
 };

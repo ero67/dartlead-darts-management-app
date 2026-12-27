@@ -40,7 +40,6 @@ export const createOneTwentyOne = ({ startTarget = 121, roundsTarget = 10, scori
 };
 
 const withoutStack = (state) => {
-  // eslint-disable-next-line no-unused-vars
   const { undoStack, ...rest } = state;
   return rest;
 };
