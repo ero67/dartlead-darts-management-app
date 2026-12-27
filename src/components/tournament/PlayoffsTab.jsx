@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trophy, CheckCircle, BarChart3, RotateCcw, Pencil, Users, Grid3x3, List, Target } from 'lucide-react';
+import { Trophy, CheckCircle, BarChart3, RotateCcw, Pencil, Users, Grid3x3, List, Target, ChevronUp, ChevronDown } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,8 +16,13 @@ import { cn } from '@/lib/utils';
 function StartPlayoffsSection({
   tournament, uniqueGroups, activeQualifierIds, defaultQualifierIds, activeQualifierIdSet, defaultQualifierIdSet,
   rankedPlayersForSeeding, sortStandingsByCriteria, toggleQualifierSelection, resetQualifierSelection, qualifiersTouched,
+  moveSeed, resetSeedOrder, isSeedOrderManual, firstRoundPreview = [],
   startPlayoffs, t
 }) {
+  // Playoff only: the chosen players in seed order, which the manager can change.
+  const seeds = tournament.tournamentType === 'playoff_only'
+    ? rankedPlayersForSeeding.filter(player => activeQualifierIdSet.has(player.id))
+    : [];
   const selectedCount = activeQualifierIds.length;
   const autoQualifiedCount = defaultQualifierIds.length;
   const criteriaOrder = tournament.standingsCriteriaOrder || ['matchesWon', 'legDifference', 'average', 'headToHead'];
@@ -107,6 +112,63 @@ function StartPlayoffsSection({
             )
           )}
         </div>
+
+        {seeds.length > 1 && (
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div className="flex flex-col gap-1">
+                <h3 className="text-base font-semibold">{t('management.seedOrder')}</h3>
+                <p className="text-sm text-muted-foreground">{t('management.seedOrderHint')}</p>
+              </div>
+              <Button variant="outline" size="sm" onClick={resetSeedOrder} disabled={!isSeedOrderManual}>
+                <RotateCcw />
+                {t('management.resetSeedOrder')}
+              </Button>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <ol className="flex flex-col divide-y rounded-lg border">
+                {seeds.map((player, index) => (
+                  <li key={player.id} className="flex items-center gap-3 px-3 py-1.5 text-sm">
+                    <span className="w-6 font-semibold text-muted-foreground tabular-nums">{index + 1}.</span>
+                    <span className="flex-1 truncate">{player.name}</span>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => moveSeed(player.id, -1)}
+                      disabled={index === 0}
+                      title={t('registration.moveUp')}
+                      aria-label={`${t('registration.moveUp')}: ${player.name}`}
+                    >
+                      <ChevronUp />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => moveSeed(player.id, 1)}
+                      disabled={index === seeds.length - 1}
+                      title={t('registration.moveDown')}
+                      aria-label={`${t('registration.moveDown')}: ${player.name}`}
+                    >
+                      <ChevronDown />
+                    </Button>
+                  </li>
+                ))}
+              </ol>
+              <div className="flex flex-col gap-2">
+                <h4 className="text-sm font-semibold">{t('management.firstRoundPreview')}</h4>
+                <ul className="flex flex-col gap-1.5 text-sm">
+                  {firstRoundPreview.map((match, index) => (
+                    <li key={match.id || index} className="flex items-center gap-2 rounded-md bg-muted/40 px-3 py-1.5">
+                      <span className="flex-1 truncate text-right">{match.player1?.name || <span className="italic text-muted-foreground">{t('management.bye')}</span>}</span>
+                      <span className="text-xs text-muted-foreground">vs</span>
+                      <span className="flex-1 truncate">{match.player2?.name || <span className="italic text-muted-foreground">{t('management.bye')}</span>}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        )}
       </CardContent>
       <CardFooter className="flex-col items-start gap-2">
         <Button size="lg" onClick={startPlayoffs}>
@@ -249,14 +311,14 @@ export function PlayoffsTab(props) {
                       const live = liveInfoById.get(match.id);
                       const buildMatchData = (kind) => {
                         // Round size (two players per match) picks the playoff legs-to-win setting
-                        const data = buildStartData({ ...match, isPlayoff: true }, tournament, getPlayoffLegsToWin(getRoundSize(round)));
+                        const data = buildStartData({ ...match, isPlayoff: true }, tournament, getPlayoffLegsToWin(getRoundSize(round), bracketMatch.isThirdPlaceMatch));
                         return kind === 'admin' ? { ...data, adminOverride: true } : data;
                       };
 
                       return (
                         <Card key={match.id} className={cn('gap-3 p-4', isLive && 'border-destructive/50', bracketMatch.isThirdPlaceMatch && 'border-dashed')}>
                           {bracketMatch.isThirdPlaceMatch && (
-                            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t('management.thirdPlaceMatch')}</span>
+                            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t('management.thirdPlaceMatch')} · {t('management.firstTo')} {getPlayoffLegsToWin(getRoundSize(round), true)}</span>
                           )}
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">

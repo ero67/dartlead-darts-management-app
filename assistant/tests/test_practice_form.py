@@ -61,8 +61,8 @@ def test_best_covers_sessions_outside_the_window():
     assert (x01["sessions"], x01["best"]) == (2, 80)
 
 
-def test_x01_ignores_sessions_under_nine_darts():
-    rows = [session(120, 1, totalDarts=3), session(45, 2), session(47, 3)]
+def test_x01_ignores_short_sessions_without_a_leg():
+    rows = [session(120, 1, totalDarts=29, legs=0), session(45, 2), session(47, 3, totalDarts=15, legs=1)]
     x01 = stats._practice_summary(rows, None)["games"]["x01"]
     assert (x01["best"], x01["mean"], x01["sessions"], x01["sessions_counted"]) == (47, 46.0, 3, 2)
     assert x01["trend"] == {"older_half": 45.0, "newer_half": 47.0}
@@ -70,9 +70,9 @@ def test_x01_ignores_sessions_under_nine_darts():
 
 
 def test_checkout_percent_needs_five_attempts():
-    rows = [session(45, 1, firstNineAverage=90, checkoutPercent=100, checkoutAttempts=1),
-            session(45, 2, firstNineAverage=50, checkoutPercent=20, checkoutAttempts=5),
-            session(45, 3, firstNineAverage=70, checkoutPercent=40, checkoutAttempts=10, totalDarts=3)]
+    rows = [session(45, 1, firstNineAverage=90, checkoutPercent=100, checkoutAttempts=1, checkoutCounting="darts"),
+            session(45, 2, firstNineAverage=50, checkoutPercent=20, checkoutAttempts=5, checkoutCounting="darts"),
+            session(45, 3, firstNineAverage=70, checkoutPercent=40, checkoutAttempts=10, totalDarts=3, checkoutCounting="darts")]
     practice = stats._practice_summary(rows, None)["games"]["x01"]["practice"]
     assert practice == {"first_nine_average": 70.0, "checkout_percent": 30.0}  # 3-dart session out of first nine
 
@@ -127,14 +127,84 @@ def test_hardest_counts():
 def test_hardest_items_as_the_app_stores_them():
     # checkoutTrainer.js stores {target, misses}; aroundTheClock.js {target, darts} (1 dart = no trouble)
     rows = [checkout(1, [{"target": 40, "misses": 2}]), checkout(2, [{"target": 40, "misses": 1}])]
-    assert stats._practice_summary(rows, None)["games"]["checkout"]["weak_spots"] == [{"target": 40, "count": 2}]
+    assert stats._practice_summary(rows, None)["games"]["checkout"]["weak_spots"] == [{"target": 40, "count": 1}]  # one miss is no weak spot
     atc = [{"game": "aroundTheClock", "finished_at": "2026-10-01T10:00:00+00:00",
             "stats": {"avgDartsPerTarget": 2, "hardest": [{"target": 7, "darts": 5}, {"target": 3, "darts": 1}]}}]
     assert stats._practice_summary(atc, None)["games"]["aroundTheClock"]["weak_spots"] == [{"target": 7, "count": 1}]
 
 
+def played(game, day, settings, **stat):
+    return {"game": game, "finished_at": f"2026-10-{day:02d}T10:00:00+00:00", "settings": settings, "stats": stat}
+
+
+def x01_from(start, day, average, **extra):
+    return played("x01", day, {"startingScore": start}, average=average, totalDarts=60, legs=1, **extra)
+
+
+def test_setup_names_match_the_app():
+    # the same strings as sessionSetup in src/lib/practiceSummary.js
+    assert stats._setup("x01", {"startingScore": 501}) == "501"
+    assert stats._setup("x01", {"startingScore": 170}) is None
+    assert stats._setup("checkout", {"min": 2, "max": 50, "oneDartOnly": True}) == "doubles"
+    assert stats._setup("checkout", {"min": 2, "max": 60, "oneDartOnly": False}) == "2-60"
+    assert stats._setup("aroundTheClock", {"mode": "singles", "includeBull": True}) == "singles+bull"
+    assert stats._setup("aroundTheClock", {"mode": "doubles", "includeBull": False}) == "doubles"
+    assert stats._setup("cricket", {"legsTarget": 3}) == "" == stats._setup("x01", None)
+
+
+def test_starting_scores_are_not_averaged_together():
+    rows = [x01_from(501, 1, 50, firstNineAverage=55), x01_from(501, 2, 54, firstNineAverage=57),
+            x01_from(121, 3, 90, firstNineAverage=90), x01_from(301, 4, 80, firstNineAverage=80)]
+    x01 = stats._practice_summary(rows, None)["games"]["x01"]
+    assert (x01["setup"], x01["mean"], x01["best"], x01["sessions"], x01["sessions_counted"]) == ("501", 52.0, 54, 4, 2)
+    assert x01["practice"]["first_nine_average"] == 56.0
+
+
+def test_setup_is_the_one_played_most_and_the_newest_on_a_tie():
+    assert stats._practice_summary([x01_from(501, 1, 50), x01_from(301, 2, 60)], None)["games"]["x01"]["setup"] == "301"
+    # chosen over every session, not only those in the period
+    rows = [x01_from(501, 1, 50), x01_from(501, 2, 52), x01_from(301, 20, 70)]
+    x01 = stats._practice_summary(rows, None, datetime(2026, 10, 10, tzinfo=timezone.utc))["games"]["x01"]
+    assert (x01["setup"], x01["sessions"], x01["sessions_counted"], x01["mean"], x01["best"]) == ("501", 1, 0, None, 52)
+
+
+def test_checkout_ranges_are_not_mixed():
+    low, doubles = {"min": 2, "max": 60}, {"min": 2, "max": 50, "oneDartOnly": True}
+    rows = [played("checkout", d, s, attempts=20, hitPercent=p) for d, s, p in [(1, low, 20), (2, low, 30), (3, doubles, 90)]]
+    checkout_ = stats._practice_summary(rows, None)["games"]["checkout"]
+    assert (checkout_["setup"], checkout_["mean"], checkout_["best"]) == ("2-60", 25.0, 30)
+
+
+def test_old_and_new_checkout_percent_are_not_averaged():
+    rows = [x01_from(501, 1, 50, checkoutPercent=60, checkoutAttempts=10),  # counted visits, before the change
+            x01_from(501, 2, 50, checkoutPercent=20, checkoutAttempts=10, checkoutCounting="darts")]
+    assert stats._practice_summary(rows, None)["games"]["x01"]["practice"]["checkout_percent"] == 20.0
+
+
+def test_121_is_judged_by_the_highest_target_made():
+    rows = [played("oneTwentyOne", d, {"startTarget": 121}, rounds=10, successPercent=50, highestSuccess=h)
+            for d, h in [(1, 116), (2, None), (3, 126)]]
+    game = stats._practice_summary(rows, None)["games"]["oneTwentyOne"]
+    assert (game["metric"], game["best"], game["mean"], game["sessions_counted"]) == ("highestSuccess", 126, 121.0, 2)
+
+
+def test_practice_series_keeps_one_setup(monkeypatch):
+    now = datetime.now(timezone.utc)
+    rows = [{**x01_from(start, 1, average), "finished_at": (now - timedelta(days=ago)).isoformat()}
+            for start, average, ago in [(501, 50, 9), (121, 95, 8), (501, 52, 7), (301, 60, 6)]]
+    db = FakeTable({"practice_sessions": rows})
+    monkeypatch.setattr(stats, "db", lambda: db)
+    token = stats._user_id.set("user-1")
+    try:
+        series = stats.practice_series("x01")
+    finally:
+        stats._user_id.reset(token)
+    assert series["setup"] == "501" and [p["value"] for p in series["points"]] == [50, 52]
+    assert any(method == "select" and "settings" in args[0] for _, method, args in db.queries)
+
+
 def test_x01_vs_matches():
-    rows = [session(45, 1, firstNineAverage=50, checkoutPercent=20, checkoutAttempts=6)]
+    rows = [session(45, 1, firstNineAverage=50, checkoutPercent=20, checkoutAttempts=6, checkoutCounting="darts")]
     x01 = stats._practice_summary(rows, {"average": 55.1, "checkout_percent": 30.0})["games"]["x01"]
     assert x01["practice"] == {"first_nine_average": 50.0, "checkout_percent": 20.0}
     assert x01["matches"] == {"average": 55.1, "checkout_percent": 30.0}

@@ -202,8 +202,10 @@ def get_my_practice(game: Literal["x01", "checkout", "oneTwentyOne", "aroundTheC
                     days: int = 30) -> dict:
     """Get the signed-in user's OWN practice sessions (Practice in the app), summarised per game: how many
     sessions, the main number's mean, its trend (older half vs newer half of the period) and the all-time
-    best. Main numbers: x01 average, checkout hitPercent, oneTwentyOne successPercent, aroundTheClock
-    avgDartsPerTarget (lower is better, see lower_is_better) and cricket mpr. Checkout and Around the Clock also
+    best. Main numbers: x01 average, checkout hitPercent, oneTwentyOne highestSuccess (the highest target checked
+    out), aroundTheClock avgDartsPerTarget (lower is better, see lower_is_better) and cricket mpr. Only sessions with
+    the same setup are compared: setup names the one the user plays most (x01 starting score, checkout "doubles" or
+    range, Around the Clock segments), so say which setup the numbers are for. Checkout and Around the Clock also
     list weak_spots (targets missed most, with how many sessions they showed up in); x01 puts the practice
     numbers next to the match numbers of the user's linked player. Use it for "how is my practice going",
     "what should I practise".
@@ -212,7 +214,7 @@ def get_my_practice(game: Literal["x01", "checkout", "oneTwentyOne", "aroundTheC
     about another player's practice, do not call it; say that practice is private. If the result says
     signed_in is false, tell the user to sign in to see their practice. If games is empty, there were no practice
     sessions in that period: say so and suggest a longer days, do not guess. Sessions too short to count (as in
-    the app's Personal bests) are left out of the mean, trend and best: sessions is how many sessions the game had
+    the app's Personal bests) and sessions with another setup are left out of the mean, trend and best: sessions is how many sessions the game had
     in the period and sessions_counted is how many of them count towards the numbers. A game whose sessions are
     all older than the period stays in games with sessions 0 (its best still covers everything). first_session and
     last_session are the dates of the period's first and last session.
@@ -287,7 +289,7 @@ def show_chart(kind: Literal["form", "ranking", "practice", "head_to_head"], pla
     comparison of two players, and at most once per answer. For a single number or a plain fact, do not use it.
 
     It returns the numbers it draws, in points (rows for head_to_head), so you need no other tool for those numbers,
-    and the answer should use them. In a ranking, "average" is a player's overall average and "match_average" ranks
+    and the answer should use them. A practice chart covers one setup only, named in setup: say which. In a ranking, "average" is a player's overall average and "match_average" ranks
     their best single-match averages. If the result has an error, a chart is not possible: just answer in text. Write the answer as if no
     chart exists, and never mention a chart or graph.
 

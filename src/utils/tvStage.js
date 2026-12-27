@@ -82,8 +82,9 @@ export function scenesFor(stage, has) {
 
 // While boards are live they stay on the left and the other scenes rotate
 // beside them; `?view=live`, or nothing else to show, keeps them full width.
-export function splitScreen(scenes, pinned) {
-  const isSplit = scenes.includes('live') && pinned !== 'live' && scenes.some((s) => s !== 'live');
+// `hasFocus` (a match pinned on the TV) always splits: the panel needs the side.
+export function splitScreen(scenes, pinned, hasFocus = false) {
+  const isSplit = scenes.includes('live') && (hasFocus || (pinned !== 'live' && scenes.some((s) => s !== 'live')));
   return { isSplit, rotation: isSplit ? scenes.filter((s) => s !== 'live') : scenes };
 }
 
@@ -133,6 +134,11 @@ if (globalThis.process?.argv?.[1]?.endsWith('tvStage.js')) {
   console.assert(!splitScreen(groupsLive, 'live').isSplit && splitScreen(groupsLive, 'live').rotation.join() === 'live,standings,stats', '?view=live stays full width');
   console.assert(!splitScreen(['live'], null).isSplit && splitScreen(['live'], null).rotation.join() === 'live', 'boards alone: full width');
   console.assert(!splitScreen(['standings', 'stats'], null).isSplit && splitScreen(['standings', 'stats'], null).rotation.join() === 'standings,stats', 'nothing live: today');
+  const focusOnly = splitScreen(['live'], null, true);
+  console.assert(focusOnly.isSplit && focusOnly.rotation.length === 0, 'focus splits a live-only TV');
+  const focusPinnedLive = splitScreen(['live', 'standings'], 'live', true);
+  console.assert(focusPinnedLive.isSplit && focusPinnedLive.rotation.join() === 'standings', 'focus overrides ?view=live');
+  console.assert(!splitScreen(['standings'], null, true).isSplit, 'no boards, no split');
   console.assert(panelGrid(1).cols === 1 && panelGrid(1).rows === 1, 'grid 1');
   console.assert(panelGrid(2).cols === 1 && panelGrid(2).rows === 2, 'grid 2 stacks');
   console.assert(panelGrid(4).cols === 2 && panelGrid(4).rows === 2, 'grid 4');

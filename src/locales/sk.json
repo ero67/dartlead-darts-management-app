@@ -29,6 +29,14 @@
     "practice": "Tréning",
     "menu": "Menu"
   },
+  "news": {
+    "title": "Čo je nové",
+    "description": "Najnovšie zmeny v DartLeade.",
+    "everyone": "Pre všetkých",
+    "managers": "Pre manažérov",
+    "gotIt": "Rozumiem",
+    "allNews": "Všetky novinky"
+  },
   "dashboard": {
     "title": "Prehľad",
     "myDashboard": "Môj Prehľad",
@@ -62,7 +70,7 @@
     "welcomePlayer": "Vitaj, {{name}}",
     "playerIntro": "Trénuj sám, sleduj turnaje a ligy a udržuj svoj profil aktuálny.",
     "practiceTitle": "Tréning zadarmo",
-    "practiceDesc": "Sólo X01 s priemermi, úspešnosťou checkoutov a históriou na tomto zariadení.",
+    "practiceDesc": "Sólo X01 s priemermi, úspešnosťou checkoutov a históriou.",
     "practiceCta": "Začať trénovať",
     "continueSession": "Pokračovať v tréningu",
     "liveNow": "Práve sa hrá",
@@ -160,7 +168,16 @@
     "firstTo": "Prvý do",
     "vs": "vs",
     "legWon": "Vyhral leg",
-    "bust": "Bust"
+    "bust": "Bust",
+    "avg": "priemer",
+    "legAvg": "leg",
+    "dartsCount": "šípky: {{count}}",
+    "now": "práve",
+    "throwing": "hádže…",
+    "legWonBy": "vyhral {{name}}",
+    "finished": "Ukončený",
+    "bestVisit": "Najvyšší náhod",
+    "openMatch": "Otvoriť štatistiku zápasu"
   },
   "match": {
     "backToTournament": "Späť na Turnaj",
@@ -442,6 +459,10 @@
     "selectedPlayers": "Vybrané: {{count}}",
     "autoQualified": "Automaticky: {{count}}",
     "resetQualifiers": "Obnoviť automatický výber",
+    "seedOrder": "Poradie nasadenia",
+    "seedOrderHint": "1. nasadený je najvyššie. Posunom hráčov zmeníte, kto s kým hrá; použije sa pri spustení play-off.",
+    "resetSeedOrder": "Späť na poradie z tabuľky",
+    "firstRoundPreview": "Prvé kolo",
     "qualifyingAdjustHint": "Vyberte hráčov, ktorí postúpia. Zoznam môžete upraviť pred spustením play-off.",
     "autoQualifiedTag": "Auto",
     "allPlayers": "Všetci hráči",
@@ -903,6 +924,49 @@
     "scorersSelectEntity": "Turnaj alebo liga"
   },
   "leagues": {
+    "tableOrder": "Poradie v tabuľke",
+    "tableOrderHint": "Hráčov s rovnakým počtom bodov zoradia zapnuté kritériá zhora nadol. Zvyšok rozhodne meno.",
+    "tiebreak": {
+      "appearances": "Účasť (viac je lepšie)",
+      "legDifference": "Rozdiel legov",
+      "legsWon": "Vyhrané legy",
+      "bestPlacement": "Najlepšie umiestnenie",
+      "avgPlacement": "Priemerné umiestnenie"
+    },
+    "leagueFormat": "Formát ligy",
+    "formatTable": "Rozhoduje konečná tabuľka",
+    "formatTableHint": "Ligu vyhrá líder po poslednom kole.",
+    "formatFinals": "Rozhoduje Finálový večer",
+    "formatFinalsHint": "Najlepší hráči sa stretnú v záverečnom turnaji, ktorý určí víťaza. Ostatní môžu hrať B finále. Predvolene ani jeden nedáva ligové body.",
+    "finalsQualifiers": "Počet postupujúcich",
+    "formatSaved": "Pravidlá ligy uložené.",
+    "formatSaveFailed": "Pravidlá ligy sa nepodarilo uložiť.",
+    "startFinalsNight": "Spustiť Finálový večer",
+    "startBFinal": "Spustiť B finále",
+    "finalsNightName": "Finálový večer – {{season}}",
+    "bFinalName": "B finále – {{season}}",
+    "finalsNight": "Finálový večer",
+    "bFinal": "B finále",
+    "finalsNightTagline": "Záverečný večer rozhodne o víťazovi ligy",
+    "bFinalTagline": "Záverečný turnaj pre hráčov mimo finále",
+    "finalsChampionTitle": "Finálový večer – Víťaz ligy",
+    "bFinalChampionTitle": "B finále – Výsledky",
+    "leaguePhase": "Ligová fáza",
+    "qualifiesForFinals": "Prvých {{count}} postupuje do Finálového večera",
+    "leagueChampion": "Víťaz ligy",
+    "finalsChampion": "Víťaz: {{name}} (Finálový večer)",
+    "bFinalWinner": "Víťaz B finále",
+    "endSeasonNoFinals": "Finálový večer sa túto sezónu nehral, víťaza preto určí tabuľka.",
+    "endSeasonUnplayedFinals": "Finálový turnaj tejto sezóny sa neodohral. Skončí so sezónou a do ďalšej sa neprenesie.",
+    "finalsAlreadyExists": "Táto sezóna už toto finále má. Otvorte ho v Turnajoch alebo ho najprv označte ako bežné kolo.",
+    "finalsRecalcFailed": "Uložené, ale rebríček sa nepodarilo prepočítať. Použite Prepočítať pri rebríčku.",
+    "roundKind": "Typ kola",
+    "normalRound": "Bežné kolo",
+    "roundKindSaved": "Typ kola zmenený a rebríček prepočítaný.",
+    "roundKindFailed": "Typ kola sa nepodarilo zmeniť.",
+    "finalsCountInTable": "Finálový večer sa počíta aj do rebríčka",
+    "finalsCountInTableHint": "Body za umiestnenie, legy a účasť sa pripočítajú do rebríčka ligy. B finále sa nepočíta nikdy.",
+    "formatTableHasFinals": "Táto sezóna už má finálový turnaj. Stále rozhoduje o víťazovi a stupňoch víťazov. Zmažte ho alebo ho v Turnajoch označte ako bežné kolo.",
     "notFound": "Liga sa nenašla. Možno bola odstránená.",
     "leagueNameRequired": "Zadajte názov ligy.",
     "linkFailed": "Turnaj sa nepodarilo pridať do ligy. Možno už patrí do inej ligy.",
@@ -1298,6 +1362,7 @@
     "stageFinished": "Konečné poradie",
     "sceneWelcome": "Hráči",
     "scenePodium": "Stupne víťazov",
+    "merryChristmas": "Veselé Vianoce! 🎄",
     "playersCount": "Hráči: {{count}}",
     "recordsTitle": "Rekordy večera",
     "groupWinners": "Víťazi skupín",
@@ -1378,8 +1443,10 @@
     "fiveMarkVisits": "Kolá s 5+ zásahmi"
   },
   "practice": {
+    "replaceConfirm": "Začať novú hru",
+    "replaceActive": "Máš rozohranú hru {{game}}. Ak začneš novú, rozohraná sa zahodí.",
     "title": "Tréning",
-    "subtitle": "Trénuj sám. Výsledky sa ukladajú na tomto zariadení.",
+    "subtitle": "Trénuj sám, proti kamarátovi alebo botovi.",
     "savedLocally": "Tréningy sa ukladajú na tomto zariadení.",
     "resumeTitle": "Rozohraný tréning",
     "resume": "Pokračovať",
@@ -1394,7 +1461,7 @@
       },
       "checkout": {
         "title": "Tréning checkoutov",
-        "desc": "Náhodné zakončenia od 2 do 170. Úspešnosť podľa čísla.",
+        "desc": "Náhodné zakončenia od 2 do 170. Sleduj svoju úspešnosť.",
         "short": "CO"
       },
       "oneTwentyOne": {
@@ -1414,6 +1481,8 @@
       }
     },
     "setup": {
+      "randomStarts": "Začína náhodný hráč",
+      "starterRandom": "Náhodne",
       "title": "Nový X01 tréning",
       "startingScore": "Štartovacie skóre",
       "custom": "Vlastné",
@@ -1502,6 +1571,8 @@
     "changeSettings": "Zmeniť nastavenia",
     "backToPractice": "Späť na tréning",
     "history": {
+      "confirmDeleteCloud": "Vymazať tento tréning z tohto zariadenia aj z účtu?",
+      "confirmDelete": "Vymazať tento tréning?",
       "title": "História tréningov",
       "empty": "Zatiaľ žiadne tréningy",
       "emptyHint": "Dokonči tréning a objaví sa tu.",
@@ -1526,11 +1597,13 @@
     "legWonFew": "Leg dokončený na {{count}} šípky",
     "legWonMany": "Leg dokončený na {{count}} šípok",
     "checkout": {
+      "finishedIn": "Zakončené na",
+      "inOneDart": "šípku",
       "setup": {
         "title": "Nový tréning checkoutov",
         "range": "Zakončenia",
         "attempts": "Pokusy",
-        "note": "Zadaj súčet troch šípok. Ak trafíš presne cieľ, vyberieš koľko šípok to trvalo — a či to bol double alebo prehodenie.",
+        "note": "Po troch šípkach ťukni, ako pokus skončil.",
         "subtitle": "Náhodné zakončenia, jeden náhod (tri šípky) na pokus.",
         "rangeHint": "Z akých zakončení tréner vyberá.",
         "attemptsHint": "Koľko zakončení do súhrnu."
@@ -1562,24 +1635,23 @@
         "bestStreak": "Najdlhšia séria",
         "hardest": "Najťažšie zakončenia"
       },
-      "lastAttempt": "Naposledy: {{target}}",
       "dialogHit": "Počíta sa ako zakončenie",
       "dialogBust": "Bez double — pokus neúspešný",
       "lastAttemptLabel": "Posledný pokus"
     },
     "oneTwentyOne": {
-      "rules": "Zakonči cieľ do troch náhodov (deväť šípok). Ak sa podarí, cieľ sa zvýši o jeden; ak nie, klesne o jeden — nikdy nie pod štartovací cieľ.",
+      "rules": "Zakonči cieľ do troch náhodov (deväť šípok). Ak sa podarí, cieľ sa zvýši o jeden. Po neúspechu klesne o jeden alebo zostane, podľa nastavenia, ale nikdy nie pod 121.",
       "setup": {
         "title": "Nový tréning 121",
         "startTarget": "Štartovací cieľ",
         "rounds": "Kolá",
+        "subtitle": "Deväť šípok na cieľ, potom sa cieľ posunie.",
+        "startTargetHint": "Cieľ prvého kola. Najnižší je 121.",
         "onFail": "Po neúspechu",
         "onFail_down": "O jeden nižšie",
         "onFail_stay": "Zostať",
-        "subtitle": "Deväť šípok na cieľ, potom sa cieľ posunie.",
-        "startTargetHint": "Zároveň spodná hranica: cieľ nikdy neklesne nižšie.",
-        "roundsHint": "Koľko kôl do súhrnu.",
-        "onFailHint": "Zníženie o jeden nikdy neklesne pod {{target}}."
+        "onFailHint": "Ak nezakončíš 122, vrátiš sa na 121 alebo zostaneš na 122.",
+        "roundsHint": "Koľko kôl do súhrnu."
       },
       "round": "Kolo {{current}}",
       "roundOf": "Kolo {{current}} / {{total}}",
@@ -1603,12 +1675,12 @@
       }
     },
     "aroundTheClock": {
-      "rules": "Traf 1 až 20 v poradí a potom bull. Vyhráva najmenej šípok a najrýchlejší čas.",
+      "rules": "Traf 1 až 20 v poradí a potom bull. Vyhráva najmenej šípok. Čas sa zastaví po minúte bez hodu.",
       "setup": {
         "title": "Nové Okolo terča",
         "mode": "Segmenty",
         "includeBull": "Zakončiť na bull",
-        "subtitle": "1 až 20 po poradí, na čas.",
+        "subtitle": "1 až 20 po poradí, na čo najmenej šípok.",
         "modeHint": "Ktorý segment sa počíta ako zásah."
       },
       "modes": {
@@ -1630,6 +1702,7 @@
       "hitCount": "{{hit}} / {{total}} trafených"
     },
     "bests": {
+      "strongestBot": "Najsilnejší porazený bot",
       "title": "Osobné rekordy",
       "profileTitle": "Tréning",
       "openPractice": "Otvoriť tréning",
@@ -1640,8 +1713,7 @@
       "bestHitRate": "Najlepšia úspešnosť",
       "fewestDarts": "Najmenej šípok",
       "fastestTime": "Najrýchlejší čas",
-      "bestMpr": "Najlepšie MPR",
-      "mostLegs": "Najviac vyhratých legov"
+      "bestMpr": "Najlepšie MPR"
     },
     "sync": {
       "signInTitle": "Nestrať svoju históriu",
@@ -1779,6 +1851,7 @@
         "points": "Body",
         "hitPercent": "Úspešnosť checkoutov",
         "successPercent": "Úspešnosť 121",
+        "highestSuccess": "Najvyšší zakončený cieľ v 121",
         "avgDartsPerTarget": "Šípky na cieľ",
         "mpr": "MPR",
         "wins": "Výhry",

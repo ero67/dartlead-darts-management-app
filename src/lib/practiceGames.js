@@ -10,25 +10,51 @@ export const PRACTICE_GAMES = [
   { id: 'cricket', path: '/practice/cricket', icon: CircleDot, available: true }
 ];
 
+// Who can start a match: 0 = you, 1 = the opponent, or a draw. Friends throw for
+// the bull; a bot cannot, so against a bot it is random.
+export const starterOptions = (opponentKind) => [opponentKind === 'bot' ? 'random' : 'bullup', 0, 1];
+export const sanitizeStarter = (starter, opponentKind) => {
+  const options = starterOptions(opponentKind);
+  return options.includes(starter) ? starter : options[0];
+};
+export const resolveStarter = (starter, rng = Math.random) => (starter === 'random' ? Math.floor(rng() * 2) : starter);
+
+// A typed number as an allowed one: the nearest in range, null if it is no number.
+export const settleNumber = (text, { min, max }) => {
+  const n = Number.parseInt(text, 10);
+  return Number.isNaN(n) ? null : Math.min(max, Math.max(min, n));
+};
+
+// The part of a session's settings its bests are compared by (see
+// practiceSummary.sessionSetup): starting score, checkout range or segments.
+export const describeSetup = (game, settings, t) => {
+  const s = settings || {};
+  if (game === 'x01') return String(s.startingScore);
+  if (game === 'checkout') return s.oneDartOnly ? t('practice.checkout.ranges.doubles') : `${s.min}–${s.max}`;
+  if (game === 'aroundTheClock') {
+    return `${t(`practice.aroundTheClock.modes.${s.mode || 'singles'}`)}${s.includeBull ? ` · ${t('practice.aroundTheClock.withBull')}` : ''}`;
+  }
+  return '';
+};
+
 // One-line description of a finished session's settings for lists.
 export const describeSession = (entry, t) => {
   if (!entry) return '';
   if (entry.game === 'x01') {
-    const { startingScore, legsTarget, scoringMode } = entry.settings || {};
+    const { legsTarget, scoringMode } = entry.settings || {};
     const legs = legsTarget === null || legsTarget === undefined
       ? t('practice.setup.unlimited')
       : t(legsTarget === 1 ? 'practice.legCountOne' : 'practice.legCountMany', { count: legsTarget });
     const mode = scoringMode === 'turnTotal' ? t('practice.setup.scoringTurnTotal') : t('practice.setup.scoringDart');
     const opponent = entry.settings?.opponent?.name ? ` · ${t('practice.match.vs')} ${entry.settings.opponent.name}` : '';
-    return `${startingScore} · ${legs} · ${mode}${opponent}`;
+    return `${describeSetup(entry.game, entry.settings, t)} · ${legs} · ${mode}${opponent}`;
   }
   if (entry.game === 'checkout') {
-    const { range, min, max, attemptsTarget } = entry.settings || {};
-    const rangeLabel = range === 'doubles' ? t('practice.checkout.ranges.doubles') : `${min}–${max}`;
+    const { attemptsTarget } = entry.settings || {};
     const attempts = attemptsTarget === null || attemptsTarget === undefined
       ? t('practice.setup.unlimited')
       : t(`practice.checkout.attemptCount${pluralSuffix(attemptsTarget)}`, { count: attemptsTarget });
-    return `${rangeLabel} · ${attempts}`;
+    return `${describeSetup(entry.game, entry.settings, t)} · ${attempts}`;
   }
   if (entry.game === 'oneTwentyOne') {
     const { startTarget, roundsTarget, scoringMode } = entry.settings || {};
@@ -39,8 +65,7 @@ export const describeSession = (entry, t) => {
     return `${startTarget} · ${rounds} · ${mode}`;
   }
   if (entry.game === 'aroundTheClock') {
-    const { mode, includeBull } = entry.settings || {};
-    return `${t(`practice.aroundTheClock.modes.${mode || 'singles'}`)}${includeBull ? ` · ${t('practice.aroundTheClock.withBull')}` : ''}`;
+    return describeSetup(entry.game, entry.settings, t);
   }
   if (entry.game === 'cricket') {
     // A finished entry names the opponent in settings.opponent; a session in

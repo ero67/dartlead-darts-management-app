@@ -30,6 +30,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { NotFound } from './components/NotFound';
 import { ResetPassword } from './components/ResetPassword';
 import { DeleteAccountInfo } from './components/DeleteAccountInfo';
+import { ReleaseNotesDialog, ReleaseNotesPage } from './components/ReleaseNotes';
 import { AccountDeletion } from './components/AccountDeletion';
 import { useLanguage } from './contexts/LanguageContext';
 import { tournamentService } from './services/tournamentService';
@@ -41,6 +42,8 @@ import { DisplayNameEditor } from './components/DisplayNameEditor';
 import { PracticeBests } from './components/practice/PracticeBests';
 import { loadHistory } from './lib/practiceStorage';
 import { toast } from 'sonner';
+import { ChristmasDecor } from './components/shared/ChristmasDecor';
+import { useChristmasSnow, useChristmasTheme } from './hooks/useChristmasTheme';
 
 // Heavy or role-only screens load on first visit (named exports, so map to default).
 const TournamentCreation = lazy(() => import('./components/TournamentCreation').then(m => ({ default: m.TournamentCreation })));
@@ -71,7 +74,7 @@ function NoPlayerProfile({ onBrowseTournaments, onOpenPractice }) {
   const { user } = useAuth();
   const [isEditingName, setIsEditingName] = useState(false);
   const displayName = getUserDisplayName(user);
-  const practiceEntries = loadHistory();
+  const practiceEntries = loadHistory(user?.id);
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 md:p-8">
       <Card>
@@ -377,6 +380,8 @@ function AppContent() {
   const { t } = useLanguage();
   const { user, loading } = useAuth();
   const { isAdmin, canManage, isLeagueManager, canCreateTournaments } = useAdmin();
+  const isChristmas = useChristmasTheme();
+  const isSnowing = useChristmasSnow();
   const {
     tournaments,
     currentTournament,
@@ -393,6 +398,13 @@ function AppContent() {
   
   const navigate = useNavigate();
   const location = useLocation();
+
+  // Christmas decorations, never on the scoring screens (match, practice games): nothing moves over the keypad.
+  const showChristmas = isChristmas && !/^\/(match\/|practice\/(?!history))/.test(location.pathname);
+  // The html class lets plain CSS add the touches (snow caps, leader's hat, presents, bauble).
+  useEffect(() => {
+    document.documentElement.classList.toggle('xmas', showChristmas);
+  }, [showChristmas]);
 
   // After a full-page OAuth round trip (Google) the app boots at the origin,
   // so restore the page the player was on before logging in — e.g. a shared
@@ -438,6 +450,11 @@ function AppContent() {
       navigate(`/tournament/${tournamentData.id}`);
     } catch (error) {
       console.error('Error creating tournament:', error);
+      // One Finals of each kind per season (unique index): nothing was saved, stay on the form.
+      if (tournamentData.leagueFinal && error?.code === '23505') {
+        toast.error(t('leagues.finalsAlreadyExists'));
+        return;
+      }
       // Still proceed to management view even if Supabase fails
       navigate(`/tournament/${tournamentData.id}`);
     }
@@ -490,21 +507,24 @@ function AppContent() {
   const handleSelectLeague = (league) => navigate(`/league/${league.id}`);
 
   // With sourceTournamentId: "Create next round", prefilled from that round.
-  const handleCreateTournamentFromLeague = (league, sourceTournamentId) => {
+  const handleCreateTournamentFromLeague = (league, sourceTournamentId, { finals } = {}) => {
     navigate(sourceTournamentId
       ? cloneTournamentPath(sourceTournamentId, league.id)
-      : `/create-tournament?leagueId=${league.id}`);
+      : `/create-tournament?leagueId=${league.id}${finals ? `&finals=${finals}` : ''}`);
   };
 
 
   // TV / wall display: no navigation, no app chrome, its own palette.
   if (location.pathname.startsWith('/tv/')) {
     return (
-      <Suspense fallback={<LoadingState />}>
-        <Routes>
-          <Route path="/tv/:id" element={<TvDisplay />} />
-        </Routes>
-      </Suspense>
+      <>
+        {showChristmas && <ChristmasDecor size="tv" snow={isSnowing} />}
+        <Suspense fallback={<LoadingState />}>
+          <Routes>
+            <Route path="/tv/:id" element={<TvDisplay />} />
+          </Routes>
+        </Suspense>
+      </>
     );
   }
 
@@ -516,8 +536,10 @@ function AppContent() {
     >
       <OfflineBanner />
       <Toaster />
+      {showChristmas && <ChristmasDecor snow={isSnowing} />}
       <ConfirmDialogHost labels={{ confirm: t('common.yes'), cancel: t('common.cancel') }} />
       <AssistantChat />
+      <ReleaseNotesDialog />
 
       <Navigation
         currentView={location.pathname}
@@ -576,6 +598,7 @@ function AppContent() {
           <Route path="/practice/cricket" element={<PracticeCricket />} />
           <Route path="/login" element={<Auth />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/news" element={<ReleaseNotesPage />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="/delete-account" element={<DeleteAccountInfo />} />
           <Route path="/create-tournament" element={

@@ -1,9 +1,7 @@
 // Checkout trainer: random finishes, one visit (three darts) per attempt.
-// Pure state machine. Scoring is by 3-dart total: a total that lands exactly
-// on the target is confirmed through the checkout dialog, which is where the
-// darts used and the double/bust answer come from.
+// Pure state machine: the player reports how each attempt ended.
 
-import { isFinishable, isBustScore, isOneDartOut } from './x01Engine.js';
+import { isFinishable, isOneDartOut } from './x01Engine.js';
 
 const UNDO_LIMIT = 300;
 
@@ -16,7 +14,15 @@ export const CHECKOUT_RANGES = {
 };
 export const ATTEMPT_OPTIONS = [10, 20, 50, null];
 
-export { isOneDartOut };
+// What one dart can score.
+const DART_SCORES = [...new Set([25, 50, ...Array.from({ length: 20 }, (_, i) => [i + 1, (i + 1) * 2, (i + 1) * 3]).flat()])];
+
+// Fewest darts a target can be finished in, null when it cannot be in three.
+export const minDartsToFinish = (n) => {
+  if (isOneDartOut(n)) return 1;
+  if (DART_SCORES.some((score) => isOneDartOut(n - score))) return 2;
+  return isFinishable(n) ? 3 : null;
+};
 
 export const finishableTargets = ({ min, max, oneDartOnly = false }) => {
   const out = [];
@@ -41,7 +47,7 @@ export const createCheckoutTrainer = ({ min = 2, max = 170, oneDartOnly = false,
   return {
     settings,
     attempts: [],
-    current: { target: pickTarget(settings, null, rng), darts: [] },
+    current: { target: pickTarget(settings, null, rng) },
     startedAt: Date.now(),
     finishedAt: null,
     undoStack: []
@@ -58,50 +64,27 @@ const pushUndo = (state) => {
   return stack.length > UNDO_LIMIT ? stack.slice(-UNDO_LIMIT) : stack;
 };
 
-const remainingOf = (current) => current.target - current.darts.reduce((sum, d) => sum + d.value, 0);
-export const liveRemaining = (state) => remainingOf(state.current);
+// Records how the attempt ended ('hit' | 'miss' | 'bust') and draws the next
+// target. A miss or a bust is a full visit; a hit in fewer darts than the
+// target needs is refused. Returns { state, outcome }, outcome null if refused.
+export const applyAttempt = (state, outcome, dartsUsed = 3, rng) => {
+  const { target } = state.current;
+  const isHit = outcome === 'hit';
+  if (state.finishedAt || !['hit', 'miss', 'bust'].includes(outcome)) return { state, outcome: null };
+  if (isHit && (![1, 2, 3].includes(dartsUsed) || dartsUsed < minDartsToFinish(target))) return { state, outcome: null };
 
-// Close the attempt on the given outcome and draw the next target.
-const settleAttempt = (state, { darts, dartsUsed, outcome }, rng) => {
-  const attempt = { target: state.current.target, darts, hit: outcome === 'hit', bust: outcome === 'bust', dartsUsed };
-  const attempts = [...state.attempts, attempt];
+  const attempts = [...state.attempts, { target, hit: isHit, bust: outcome === 'bust', dartsUsed: isHit ? dartsUsed : 3 }];
   const complete = state.settings.attemptsTarget !== null && attempts.length >= state.settings.attemptsTarget;
   return {
     state: {
       ...state,
       attempts,
-      current: { target: pickTarget(state.settings, state.current.target, rng), darts: [] },
+      current: { target: pickTarget(state.settings, target, rng) },
       finishedAt: complete ? Date.now() : null,
       undoStack: pushUndo(state)
     },
     outcome
   };
-};
-
-// 3-dart total input, one attempt per total. `dartsUsed` and `finishedOnDouble`
-// come from the checkout dialog and only matter when the total lands exactly on
-// the target. Returns { state, outcome } with outcome 'hit' | 'miss' | 'bust'
-// | null.
-export const applyVisitTotal = (state, total, { dartsUsed = 3, finishedOnDouble = false } = {}, rng) => {
-  if (state.finishedAt) return { state, outcome: null };
-  if (!Number.isInteger(total) || total < 0 || total > 180) return { state, outcome: null };
-  if (![1, 2, 3].includes(dartsUsed)) return { state, outcome: null };
-
-  const before = remainingOf(state.current);
-  const after = before - total;
-  const entry = { value: total, label: String(total), number: null, multiplier: finishedOnDouble ? 2 : 1, isTurnTotal: true };
-
-  let outcome = 'miss';
-  if (isBustScore(after) || (after === 0 && !finishedOnDouble)) outcome = 'bust';
-  else if (after === 0) outcome = 'hit';
-
-  return settleAttempt(state, {
-    darts: [...state.current.darts, entry],
-    // Landing on the target opens the checkout dialog, so the darts are known;
-    // any other total is a full three-dart visit.
-    dartsUsed: state.current.darts.length + (after === 0 ? dartsUsed : 3),
-    outcome
-  }, rng);
 };
 
 export const canUndo = (state) => state.undoStack.length > 0;
@@ -119,12 +102,13 @@ const round1 = (n) => Math.round(n * 10) / 10;
 export const computeStats = (state) => {
   const { attempts } = state;
   const hits = attempts.filter(a => a.hit).length;
-  const totalDarts = attempts.reduce((sum, a) => sum + a.dartsUsed, 0) + state.current.darts.length;
+  const totalDarts = attempts.reduce((sum, a) => sum + a.dartsUsed, 0);
   let streak = 0, bestStreak = 0;
   for (const a of attempts) { streak = a.hit ? streak + 1 : 0; if (streak > bestStreak) bestStreak = streak; }
   const missesByTarget = {};
   for (const a of attempts) if (!a.hit) missesByTarget[a.target] = (missesByTarget[a.target] || 0) + 1;
-  const hardest = Object.entries(missesByTarget).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([target, misses]) => ({ target: Number(target), misses }));
+  // One miss says nothing: most targets come up once in a session.
+  const hardest = Object.entries(missesByTarget).filter(([, misses]) => misses >= 2).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([target, misses]) => ({ target: Number(target), misses }));
   const dartsOnHits = attempts.filter(a => a.hit).reduce((sum, a) => sum + a.dartsUsed, 0);
   return {
     attempts: attempts.length,

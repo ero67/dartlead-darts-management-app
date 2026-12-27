@@ -13,7 +13,7 @@ Practise finishing in the **Checkout trainer**. Set **Finishes** to **Doubles
 only** to drill the doubles themselves, or to the range where the player
 misses most (**Low**, **Mid** or **High**). Use **Attempts** 20 or 50 so the
 **Hit rate** means something. After a session, **Hardest finishes** lists the
-targets missed most: start the next session on those, with **Doubles only**
+targets missed at least twice: start the next session on those, with **Doubles only**
 when the misses are on doubles such as 32 or 40. Compare **Hit rate** from
 session to session.
 
@@ -38,7 +38,7 @@ the **Checkout trainer** on **Doubles only**.
 
 If **Darts per number** in **Around the Clock** is high (lower is better),
 repeat it with **Segments** on **Singles** first, then **Doubles**. Fewer
-darts per number and a shorter time are the goals; **Hardest numbers** shows
+darts per number is the goal; **Hardest numbers** shows
 where the darts go.
 
 ## Low scoring
@@ -46,18 +46,18 @@ where the darts go.
 To raise the **3-dart avg**, play **X01** practice with **Starting score** 501,
 **Solo** for a clean average or against a **Bot** a level above the player's
 average, with **Dart by dart** scoring so every visit counts. Add the **121**
-game with **Rounds** 10 or 20: the target rises with every successful finish,
-so it trains scoring and finishing together. Check **100+**, **140+** and
+game with **Rounds** 10 or 20: the target rises with every successful finish
+and goes back one or stays after a miss, so it trains scoring and finishing together. Check **100+**, **140+** and
 **180s** in the X01 summary to see whether the heavy scoring is growing.
 
 ## Weak under pressure at the end of the leg
 
 Use the **121** game: every round is nine darts (three visits) to check out
-the target. Make it and the target goes up by one, so the finishes get harder
-as the player gets better. Pick a **Starting target** (61, 81, 101 or 121)
-that the player can finish most of the time, raise it as it gets comfortable,
-and use **Rounds** 10 or 20 so the **Success rate** means something. Track
-**Success rate** and **Highest made**.
+the target. Start at 121, the lowest target; every finish raises it by one. Use
+**Rounds** 10 or 20. **After a miss** set to **Stay** keeps the same target until
+it is finished, **Go back one** drops it by one. Track **Highest made** from
+session to session. If 121 is still too hard, practise lower finishes in the
+**Checkout** trainer first.
 
 ## Cricket marks
 

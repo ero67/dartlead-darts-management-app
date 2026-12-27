@@ -1,12 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, CheckCircle, Flag, Minus, Play, Plus, RotateCcw, Settings2, X } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { StatTile } from '../shared/StatTile';
 import { BoardMotif, CheckoutRoute, VisitTotal } from '../shared/DartsAccents';
+import { settleNumber } from '../../lib/practiceGames';
 import { cn } from '@/lib/utils';
 
 // ---- History rows -----------------------------------------------------------
@@ -142,6 +144,35 @@ export function PracticeChips({ options, value, onChange, render, numeric, colum
         );
       })}
     </div>
+  );
+}
+
+// Number field for a custom value. What is typed stays as typed until the field
+// is left ("1" on the way to "1001" is not an answer yet); then it settles on
+// an allowed number, or back on `value` when it is no number.
+export function PracticeNumberInput({ value, min, max, settle = (text) => settleNumber(text, { min, max }), onCommit, label, placeholder }) {
+  const [draft, setDraft] = useState(null); // null = not being edited
+  return (
+    <Input
+      className="h-11 font-display text-xl tabular-nums"
+      type="number"
+      min={min}
+      max={max}
+      inputMode="numeric"
+      aria-label={label}
+      placeholder={placeholder}
+      value={draft ?? value}
+      onChange={(e) => {
+        setDraft(e.target.value);
+        const n = Number(e.target.value);
+        if (e.target.value !== '' && settle(e.target.value) === n) onCommit(n);
+      }}
+      onBlur={() => {
+        const n = draft === null ? null : settle(draft);
+        if (n !== null) onCommit(n);
+        setDraft(null);
+      }}
+    />
   );
 }
 

@@ -149,14 +149,6 @@ export const matchSetStarter = (state, starter) => ({
   legStarter: starter
 });
 
-// The starter dialog also lets players switch dart-by-dart / turn total; the
-// engine only stores the mode, the keypad reads it.
-export const matchSetScoringMode = (state, scoringMode) => ({
-  ...state,
-  settings: { ...state.settings, scoringMode },
-  players: state.players.map((p) => ({ ...p, settings: { ...p.settings, scoringMode } }))
-});
-
 export const matchCanUndo = (state) => state.undoStack.length > 0;
 
 export const matchUndo = (state) => {

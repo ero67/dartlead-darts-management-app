@@ -2,8 +2,6 @@
 // per-visit scoring stats (high-score bands, checkout percentage) shown on the
 // match and tournament statistics screens.
 
-import { isFinishable, isOneDartOut, isBustScore } from '../lib/x01Engine.js';
-
 const DEFAULT_STARTING_SCORE = 501;
 
 /**
@@ -74,40 +72,8 @@ export const addHighScores = (into, more) => {
   return into;
 };
 
-/**
- * Checkout attempts in ONE visit — the denominator of the checkout percentage.
- *
- * Dart by dart we can count it the way the PDC does: every dart thrown while
- * the remaining score can be finished with that single dart is a dart at a
- * double. The visit ends on a checkout or a bust, so darts after that don't
- * count.
- *
- * A 3-dart total says nothing about the individual darts, so a visit that
- * started on a finishable score (2–170, not a bogey number) counts as one
- * attempt — the definition scoring apps without dart-by-dart input use.
- *
- * @param {number} turnStartScore - the player's score before the visit
- * @param {Array} darts - the visit's dart entries ({ value, isTurnTotal? })
- * @returns {number}
- */
-export const visitCheckoutAttempts = (turnStartScore, darts) => {
-  const start = Number(turnStartScore);
-  if (!Number.isFinite(start)) return 0;
-  if (!Array.isArray(darts) || darts.length === 0) return 0;
-
-  if (darts.length === 1 && darts[0]?.isTurnTotal) {
-    return isFinishable(start) ? 1 : 0;
-  }
-
-  let remaining = start;
-  let attempts = 0;
-  for (const dart of darts) {
-    if (isOneDartOut(remaining)) attempts += 1;
-    remaining -= Number(dart?.value) || 0;
-    if (remaining === 0 || isBustScore(remaining)) break;
-  }
-  return attempts;
-};
+// Lives with the rules it needs (and practice uses it there).
+export { visitCheckoutAttempts } from '../lib/x01Engine.js';
 
 /**
  * Sum of a visit's darts, shown after the dart chips. Null when there is

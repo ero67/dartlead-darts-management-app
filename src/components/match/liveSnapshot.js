@@ -28,19 +28,22 @@ export const rememberServerStamp = (storageKey, updatedAt) => {
 const num = (v) => (Number.isFinite(v) ? v : 0);
 const list = (v) => (Array.isArray(v) ? v : []);
 
+// live_state describes the same point of the match as the row's columns. An
+// older app scoring on writes the columns but not live_state, so totals from
+// another point of the match must not be used.
+export const isLiveStateCurrent = (row) => [1, 2].every((i) => {
+  const p = row?.live_state?.legScores?.[`player${i}`];
+  return !!p && p.legs === (row[`player${i}_legs`] || 0) && p.currentScore === row[`player${i}_current_score`];
+});
+
 // X01 resume from the row on another device. live_state carries the running
 // totals (darts, 180s, visits, finished legs) so the finishing leg and the
 // match average keep the darts thrown before the swap; the columns stay
 // authoritative for legs and remaining score. Rows without live_state (older
 // apps) resume with zero totals, as before.
 export const x01StateFromRow = (row, startingScore) => {
-  // An older app scoring on writes the columns but not live_state: totals from
-  // another point of the match would be applied to this leg, so drop them.
-  const isCurrent = [1, 2].every((i) => {
-    const p = row.live_state?.legScores?.[`player${i}`];
-    return p && p.legs === (row[`player${i}_legs`] || 0) && p.currentScore === row[`player${i}_current_score`];
-  });
-  const live = isCurrent ? row.live_state : {};
+  // Stale live_state would apply another point of the match to this leg: drop it.
+  const live = isLiveStateCurrent(row) ? row.live_state : {};
   const player = (i) => {
     const p = live.legScores?.[`player${i}`] || {};
     const score = row[`player${i}_current_score`];

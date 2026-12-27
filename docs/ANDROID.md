@@ -97,6 +97,9 @@ and publishes the APK and AAB to a GitHub Release for that tag. Pushes to
 `main` do not build the app — the website ships on every push via Vercel, the
 phone build is a deliberate release.
 
+Worth announcing? First add a note on top of `src/data/releaseNotes.js` (Slovak
+and English); users see it once in the "What's new" popup.
+
 Release a new app version:
 
 ```bash

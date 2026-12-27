@@ -22,6 +22,8 @@ const PLAYOFF_ROUNDS = [
   [8, 'management.quarterFinals'],
   [4, 'management.semiFinals'],
   [2, 'management.final'],
+  // Unset: the 3rd place match plays to the final's legs.
+  ['third', 'management.thirdPlaceMatch'],
 ];
 const START_ROUNDS = [
   [2, 'management.final', 'Final (2 players)'],
@@ -353,11 +355,11 @@ export function EditSettingsDialog({ open, onClose, settings, setSettings, playe
                 <div className="flex flex-col gap-3">
                   <Label>{t('registration.playoffLegsToWin')}</Label>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    {PLAYOFF_ROUNDS.map(([round, labelKey]) => (
+                    {PLAYOFF_ROUNDS.filter(([round]) => round !== 'third' || settings.playoffSettings.thirdPlaceMatch !== false).map(([round, labelKey]) => (
                       <div key={round} className="flex flex-col gap-1.5">
                         <Label htmlFor={`edit-playoff-legs-${round}`} className="text-xs text-muted-foreground">{t(labelKey)}</Label>
                         <Select
-                          value={String(settings.playoffSettings.legsToWinByRound?.[round] || 3)}
+                          value={String(settings.playoffSettings.legsToWinByRound?.[round] || (round === 'third' && settings.playoffSettings.legsToWinByRound?.[2]) || 3)}
                           onValueChange={(v) => setPlayoff({
                             legsToWinByRound: { ...settings.playoffSettings.legsToWinByRound, [round]: parseInt(v) }
                           })}

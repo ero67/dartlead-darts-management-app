@@ -17,6 +17,8 @@ import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { GAME_TYPES, isCricketGame } from '@/lib/cricket';
 import { cn, jumpTo } from '@/lib/utils';
+import { finalsQualifierCount, isFinalsFormat } from '../../utils/leagueFinals';
+import { TIEBREAKERS, leagueTiebreakers } from '../../utils/leagueOrder';
 
 const LEGS_OPTIONS = [1, 2, 3, 4, 5, 7, 9];
 const PLAYOFF_LEGS_OPTIONS = [1, 2, 3, 4, 5, 6, 7];
@@ -26,6 +28,8 @@ const PLAYOFF_ROUNDS = [
   [8, 'management.quarterFinals'],
   [4, 'management.semiFinals'],
   [2, 'management.final'],
+  // Unset: the 3rd place match plays to the final's legs.
+  ['third', 'management.thirdPlaceMatch'],
 ];
 const START_ROUNDS = [
   [2, 'management.final', 'Final (2 players)'],
@@ -57,8 +61,39 @@ export function SettingsTab({
   isDirty, isSaving, onSave, onDiscard,
   onTogglePublic,
   onLogoChange, isSavingLogo,
+  onSaveScoringRules,
 }) {
   const { t } = useLanguage();
+  // Table order: the chosen tiebreakers in order (on), then the others (off).
+  const savedTiebreakers = leagueTiebreakers(league.scoringRules);
+  const savedTieKey = savedTiebreakers.join();
+  const initialTieOrder = () => [
+    ...savedTiebreakers.map(key => ({ key, isOn: true })),
+    ...TIEBREAKERS.filter(key => !savedTiebreakers.includes(key)).map(key => ({ key, isOn: false })),
+  ];
+  const [tieOrder, setTieOrder] = React.useState(initialTieOrder);
+  useEffect(() => setTieOrder(initialTieOrder()), [savedTieKey]); // eslint-disable-line react-hooks/exhaustive-deps -- reset when the saved order changes
+  const chosenTiebreakers = tieOrder.filter(c => c.isOn).map(c => c.key);
+  const moveTiebreaker = (index, delta) => setTieOrder(prev => {
+    const next = [...prev];
+    [next[index], next[index + delta]] = [next[index + delta], next[index]];
+    return next;
+  });
+  const savedFormat = isFinalsFormat(league) ? 'finals' : 'table';
+  const [format, setFormat] = React.useState(savedFormat);
+  const savedQualifiers = finalsQualifierCount(league);
+  const [qualifiers, setQualifiers] = React.useState(savedQualifiers);
+  const savedCounts = Boolean(league.scoringRules?.finalsCountInTable);
+  const [finalsCount, setFinalsCount] = React.useState(savedCounts);
+  useEffect(() => {
+    setFormat(savedFormat);
+    setQualifiers(savedQualifiers);
+    setFinalsCount(savedCounts);
+  }, [savedFormat, savedQualifiers, savedCounts]);
+  // This season already has a Finals: switching to "table decides" doesn't remove it.
+  const hasCurrentFinals = (league.tournaments || []).some(tour => tour.league_final && !tour.season_id);
+  const isFormatUnchanged = format === savedFormat
+    && (format === 'table' || (Number(qualifiers) === savedQualifiers && finalsCount === savedCounts));
   const logoInputRef = React.useRef(null);
   const [searchParams] = useSearchParams();
   const initialSection = searchParams.get('section');
@@ -223,6 +258,124 @@ export function SettingsTab({
 
       {/* Scoring Rules Editor */}
       <section id="league-settings-points" tabIndex={-1} className={section}>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('leagues.leagueFormat')}</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <RadioGroup value={format} onValueChange={setFormat} className="grid gap-3 sm:grid-cols-2">
+            {['table', 'finals'].map((value) => (
+              <Label key={value} htmlFor={`league-format-${value}`} className={radioCard}>
+                <RadioGroupItem id={`league-format-${value}`} value={value} className="mt-0.5" />
+                <span className="flex flex-col gap-1">
+                  {t(value === 'table' ? 'leagues.formatTable' : 'leagues.formatFinals')}
+                  <span className="font-normal text-muted-foreground">
+                    {t(value === 'table' ? 'leagues.formatTableHint' : 'leagues.formatFinalsHint')}
+                  </span>
+                </span>
+              </Label>
+            ))}
+          </RadioGroup>
+          {format === 'finals' && (
+            <div className="flex max-w-xs flex-col gap-2">
+              <Label htmlFor="finals-qualifiers">{t('leagues.finalsQualifiers')}</Label>
+              <Input
+                id="finals-qualifiers"
+                type="number"
+                min="2"
+                max="32"
+                inputMode="numeric"
+                className="tabular-nums"
+                value={qualifiers}
+                onChange={(e) => setQualifiers(e.target.value)}
+              />
+            </div>
+          )}
+          {format === 'finals' && (
+            <Label htmlFor="finals-count-in-table" className="flex cursor-pointer items-start gap-3 font-normal">
+              <Switch id="finals-count-in-table" checked={finalsCount} onCheckedChange={setFinalsCount} className="mt-0.5" />
+              <span className="flex flex-col gap-1">
+                <span className="font-medium">{t('leagues.finalsCountInTable')}</span>
+                <span className="text-muted-foreground">{t('leagues.finalsCountInTableHint')}</span>
+              </span>
+            </Label>
+          )}
+          {format === 'table' && hasCurrentFinals && (
+            <p className="text-sm text-amber-600 dark:text-amber-400">{t('leagues.formatTableHasFinals')}</p>
+          )}
+        </CardContent>
+        <CardFooter>
+          <Button
+            onClick={() => onSaveScoringRules({
+              format,
+              finalsQualifiers: finalsQualifierCount({ scoringRules: { finalsQualifiers: qualifiers } }),
+              // Back to "table decides": Finals no longer count in the table either.
+              finalsCountInTable: format === 'finals' && finalsCount,
+            })}
+            disabled={isFormatUnchanged}
+          >
+            <Save />
+            {t('common.save')}
+          </Button>
+        </CardFooter>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('leagues.tableOrder')}</CardTitle>
+          <CardDescription>{t('leagues.tableOrderHint')}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ol className="flex flex-col divide-y rounded-lg border">
+            <li className="flex items-center gap-3 px-3 py-2 text-sm">
+              <span className="w-6 font-semibold text-muted-foreground tabular-nums">1.</span>
+              <span className="flex-1 font-medium">{t('leagues.points')}</span>
+            </li>
+            {tieOrder.map(({ key, isOn }, index) => {
+              const label = t(`leagues.tiebreak.${key}`);
+              const rank = isOn ? tieOrder.slice(0, index + 1).filter(c => c.isOn).length + 1 : null;
+              return (
+                <li key={key} className={cn('flex items-center gap-3 px-3 py-2 text-sm', !isOn && 'text-muted-foreground')}>
+                  <span className="w-6 font-semibold text-muted-foreground tabular-nums">{rank ? `${rank}.` : ''}</span>
+                  <Label htmlFor={`tiebreak-${key}`} className="flex-1 cursor-pointer gap-3 font-normal">
+                    <Switch id={`tiebreak-${key}`} checked={isOn} onCheckedChange={(on) => setTieOrder(prev => prev.map(c => (c.key === key ? { ...c, isOn: on } : c)))} />
+                    {label}
+                  </Label>
+                  <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => moveTiebreaker(index, -1)}
+                      disabled={index === 0}
+                      title={t('registration.moveUp')}
+                      aria-label={`${t('registration.moveUp')}: ${label}`}
+                    >
+                      <ChevronUp />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => moveTiebreaker(index, 1)}
+                      disabled={index === tieOrder.length - 1}
+                      title={t('registration.moveDown')}
+                      aria-label={`${t('registration.moveDown')}: ${label}`}
+                    >
+                      <ChevronDown />
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </CardContent>
+        <CardFooter>
+          <Button onClick={() => onSaveScoringRules({ tiebreakers: chosenTiebreakers })} disabled={chosenTiebreakers.join() === savedTiebreakers.join()}>
+            <Save />
+            {t('common.save')}
+          </Button>
+        </CardFooter>
+      </Card>
+
       <Card>
         <CardHeader>
           <CardTitle>{t('leagues.scoringRules')}</CardTitle>
@@ -645,11 +798,11 @@ export function SettingsTab({
                 <div className="flex flex-col gap-3">
                   <Label>{t('leagues.defaultPlayoffLegs')}:</Label>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    {PLAYOFF_ROUNDS.map(([round, labelKey]) => (
+                    {PLAYOFF_ROUNDS.filter(([round]) => round !== 'third' || playoff.thirdPlaceMatch !== false).map(([round, labelKey]) => (
                       <div key={round} className="flex flex-col gap-1.5">
                         <Label htmlFor={`default-playoff-legs-${round}`} className="text-xs text-muted-foreground">{t(labelKey)}:</Label>
                         <Select
-                          value={String(playoff.legsToWinByRound?.[round] || 3)}
+                          value={String(playoff.legsToWinByRound?.[round] || (round === 'third' && playoff.legsToWinByRound?.[2]) || 3)}
                           onValueChange={(v) => setPlayoff({ legsToWinByRound: { ...playoff.legsToWinByRound, [round]: parseInt(v) } })}
                         >
                           <SelectTrigger id={`default-playoff-legs-${round}`} size="sm" className="w-full">

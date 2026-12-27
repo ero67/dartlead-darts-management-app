@@ -156,6 +156,7 @@ export const tournamentService = {
           playoffs: tournamentData.playoffs || null,
           tournament_type: tournamentData.tournamentType || 'groups_with_playoffs',
           league_id: tournamentData.leagueId || null,
+          league_final: tournamentData.leagueFinal || null,
           user_id: user.id,
           status: tournamentData.status || 'open_for_registration'
         })
@@ -387,6 +388,7 @@ export const tournamentService = {
         playoffs: tournament.playoffs,
         standingsCriteriaOrder: groupSettings?.standingsCriteriaOrder || tournamentData.standingsCriteriaOrder || ['matchesWon', 'legDifference', 'average', 'headToHead'],
         leagueId: tournament.league_id || tournamentData.leagueId || null,
+        leagueFinal: tournament.league_final || null,
         leagueName: tournament.league?.name || null,
         leagueLogoUrl: tournament.league?.logo_url || null,
         boardCount: tournament.board_count ?? null,
@@ -673,6 +675,7 @@ export const tournamentService = {
           tournamentType: tournament.tournament_type || 'groups_with_playoffs',
           standingsCriteriaOrder: groupSettings?.standingsCriteriaOrder || ['matchesWon', 'legDifference', 'average', 'headToHead'],
           leagueId: tournament.league_id || null,
+          leagueFinal: tournament.league_final || null,
           leagueName: tournament.league?.name || null,
           leagueLogoUrl: tournament.league?.logo_url || null,
           createdAt: tournament.created_at,

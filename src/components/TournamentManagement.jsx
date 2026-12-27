@@ -49,6 +49,8 @@ import { cn } from '@/lib/utils';
 import { isCricketGame } from '@/lib/cricket';
 import { toast } from 'sonner';
 import { confirmDialog } from '../lib/confirmDialog';
+import { sortBySeedOrder } from '../utils/leagueFinals';
+import { FinalsNightBand } from './shared/FinalsNightBadge';
 
   // Generate unique ID for playoff matches (using crypto.randomUUID for proper UUIDs)
   const generateId = () => {
@@ -129,6 +131,7 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
   const [matchToConfirm, setMatchToConfirm] = useState(null); // Match waiting for start confirmation
   const [selectedQualifierIds, setSelectedQualifierIds] = useState([]);
   const [qualifiersTouched, setQualifiersTouched] = useState(false);
+  const [manualSeedOrder, setManualSeedOrder] = useState(null);
   
   // Deduplicate groups - ensure each group appears only once
   const uniqueGroups = useMemo(() => {
@@ -546,15 +549,17 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
     return Math.max(2, bracketMatches * 2);
   };
 
-  // Get legs to win for a specific playoff round based on number of players in that round
-  const getPlayoffLegsToWin = (roundSize) => {
+  // Get legs to win for a specific playoff round based on number of players in that round.
+  // The 3rd place match has its own setting; unset, it plays to the final's legs.
+  const getPlayoffLegsToWin = (roundSize, isThirdPlace = false) => {
     if (!tournament?.playoffSettings) {
       return 3; // Default fallback
     }
     
     // If new structure exists, use it
     if (tournament.playoffSettings.legsToWinByRound) {
-      return tournament.playoffSettings.legsToWinByRound[roundSize] || 3;
+      const byRound = tournament.playoffSettings.legsToWinByRound;
+      return (isThirdPlace && byRound.third) || byRound[roundSize] || 3;
     }
     
     // Fallback to old structure for backward compatibility
@@ -1275,7 +1280,8 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
 
     if (tournament.tournamentType === 'playoff_only') {
       const players = tournament.players || [];
-      return [...players].sort((a, b) => a.name.localeCompare(b.name));
+      // League Finals carry the league-rank seed order; others stay alphabetical.
+      return sortBySeedOrder(players, tournament.playoffSettings?.seedOrder);
     }
 
     if (!tournament.groups) return [];
@@ -1330,7 +1336,12 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
   const defaultQualifyingPlayers = getQualifyingPlayers(tournament);
   const defaultQualifierIds = defaultQualifyingPlayers.map(player => player.id);
   const defaultQualifierIdSet = new Set(defaultQualifierIds);
-  const rankedPlayersForSeeding = getRankedPlayersForSeeding();
+  const isPlayoffOnly = tournament?.tournamentType === 'playoff_only';
+  // A manager's own seed order (playoff only), until the playoffs start.
+  // shortcut: kept in memory, a reload resets it to the table order; persist it if managers set it up ahead.
+  const rankedPlayersForSeeding = isPlayoffOnly && manualSeedOrder
+    ? sortBySeedOrder(getRankedPlayersForSeeding(), manualSeedOrder)
+    : getRankedPlayersForSeeding();
   const activeQualifierIds = qualifiersTouched ? selectedQualifierIds : defaultQualifierIds;
   const activeQualifierIdSet = new Set(activeQualifierIds);
   const allTournamentPlayers = tournament?.players?.length
@@ -1349,7 +1360,24 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
     return [...rankedSelected, ...fallbackPlayers];
   })();
 
-  const activeQualifyingPlayers = qualifiersTouched ? manualSelectedPlayers : defaultQualifyingPlayers;
+  // Playoff only: the chosen players in seed order (seed 1 first).
+  const activeQualifyingPlayers = isPlayoffOnly
+    ? rankedPlayersForSeeding.filter(player => activeQualifierIdSet.has(player.id))
+    : (qualifiersTouched ? manualSelectedPlayers : defaultQualifyingPlayers);
+
+  // Swap a seed with its neighbour among the chosen players.
+  const moveSeed = (playerId, delta) => {
+    const seeds = activeQualifyingPlayers.map(player => player.id);
+    const other = seeds[seeds.indexOf(playerId) + delta];
+    if (!other) return;
+    setManualSeedOrder(rankedPlayersForSeeding.map(player => (
+      player.id === playerId ? other : player.id === other ? playerId : player.id
+    )));
+  };
+  // The first round the Start button would build, for the live preview.
+  const firstRoundPreview = isPlayoffOnly && activeQualifyingPlayers.length > 1
+    ? populatePlayoffBracket(activeQualifyingPlayers, [])[0]?.matches || []
+    : [];
 
   useEffect(() => {
     if (qualifiersTouched) return;
@@ -2014,7 +2042,6 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
     setMatchStatistics, handleAdminResetMatch, handleAdminCorrectMatch, handleStartMatchRequest, onMatchStart, handleAssignBoard
   };
 
-  const isPlayoffOnly = tournament.tournamentType === 'playoff_only';
   const showPlayoffsNudge = canManage && !isPlayoffOnly && activeTab !== 'playoffs'
     && isTournamentRunning(tournament.status) && tournament.playoffSettings?.enabled
     && tournament.groups?.some(g => g.matches?.length) && isGroupStageComplete()
@@ -2032,11 +2059,11 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
     // Queue entries name their group/round in `label`; the dialog shows groupName.
     const label = isPlayoff ? playoffRoundName(next.roundSize / 2, t) : next.groupName || next.label;
     const match = { ...next, groupName: label, ...(isPlayoff && { isPlayoff: true }) };
-    handleStartMatchRequest(buildMatchData(match, tournament, isPlayoff ? getPlayoffLegsToWin(next.roundSize) : next.legsToWin || tournament.legsToWin));
+    handleStartMatchRequest(buildMatchData(match, tournament, isPlayoff ? getPlayoffLegsToWin(next.roundSize, next.isThirdPlaceMatch) : next.legsToWin || tournament.legsToWin));
   };
   const handleBoardContinue = (m) => {
     showBoardScreen();
-    const legs = m.roundSize != null ? getPlayoffLegsToWin(m.roundSize) : m.legsToWin || tournament.legsToWin;
+    const legs = m.roundSize != null ? getPlayoffLegsToWin(m.roundSize, m.isThirdPlaceMatch) : m.legsToWin || tournament.legsToWin;
     onMatchStart(buildMatchData(m.roundSize != null ? { ...m, isPlayoff: true } : m, tournament, legs));
   };
   const playerCount = tournament.players?.length || uniqueGroups?.reduce((total, group) => total + (group.players?.length || 0), 0) || 0;
@@ -2059,6 +2086,7 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
         <TournamentCrumbs tournament={tournament} onBack={onBack} backLabel={t('common.backToDashboard')} />
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-1">
+            <FinalsNightBand kind={tournament.leagueFinal} className="mb-2" />
             <div className="flex flex-wrap items-center gap-2">
               <LeagueLogo src={tournament.leagueLogoUrl} className="size-8" />
               <h1 className="text-2xl font-semibold tracking-tight">{tournament.name}</h1>
@@ -2275,6 +2303,10 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
             toggleQualifierSelection={toggleQualifierSelection}
             resetQualifierSelection={resetQualifierSelection}
             qualifiersTouched={qualifiersTouched}
+            moveSeed={moveSeed}
+            resetSeedOrder={() => setManualSeedOrder(null)}
+            isSeedOrderManual={Boolean(manualSeedOrder)}
+            firstRoundPreview={firstRoundPreview}
             startPlayoffs={startPlayoffs}
             card={card}
             t={t}
@@ -2288,6 +2320,7 @@ export function TournamentManagement({ tournament, onMatchStart, onBack, onDelet
             liveMatches={filteredLiveMatches}
             favoriteMatchIds={favoriteMatchIds}
             toggleFavoriteMatch={toggleFavoriteMatch}
+            finalOf={(id) => [...allGroupMatches, ...(tournament.playoffMatches || [])].find(m => m.id === id)?.result}
             t={t}
           />
         )}

@@ -29,6 +29,14 @@
     "practice": "Practice",
     "menu": "Menu"
   },
+  "news": {
+    "title": "What's new",
+    "description": "The latest changes in DartLead.",
+    "everyone": "For everyone",
+    "managers": "For managers",
+    "gotIt": "Got it",
+    "allNews": "All news"
+  },
   "dashboard": {
     "title": "Dashboard",
     "myDashboard": "My Dashboard",
@@ -62,7 +70,7 @@
     "welcomePlayer": "Welcome, {{name}}",
     "playerIntro": "Practice on your own, follow tournaments and leagues, and keep your profile up to date.",
     "practiceTitle": "Free practice",
-    "practiceDesc": "Solo X01 with averages, checkout rate and history on this device.",
+    "practiceDesc": "Solo X01 with averages, checkout rate and history.",
     "practiceCta": "Start practicing",
     "continueSession": "Continue session",
     "liveNow": "Live now",
@@ -160,7 +168,16 @@
     "firstTo": "First to",
     "vs": "vs",
     "legWon": "Leg won",
-    "bust": "Bust"
+    "bust": "Bust",
+    "avg": "avg",
+    "legAvg": "leg",
+    "dartsCount": "{{count}} darts",
+    "now": "now",
+    "throwing": "throwing…",
+    "legWonBy": "{{name}} won",
+    "finished": "Finished",
+    "bestVisit": "Best visit",
+    "openMatch": "Open match statistics"
   },
   "match": {
     "backToTournament": "Back to Tournament",
@@ -442,6 +459,10 @@
     "selectedPlayers": "Selected: {{count}}",
     "autoQualified": "Auto-qualified: {{count}}",
     "resetQualifiers": "Reset to automatic",
+    "seedOrder": "Seed order",
+    "seedOrderHint": "Seed 1 is the top seed. Move players to change who meets whom; it is used when you start the playoffs.",
+    "resetSeedOrder": "Reset to table order",
+    "firstRoundPreview": "First round",
     "qualifyingAdjustHint": "Select which players advance. You can change this list before starting playoffs.",
     "autoQualifiedTag": "Auto",
     "allPlayers": "All Players",
@@ -903,6 +924,49 @@
     "scorersSelectEntity": "Tournament or league"
   },
   "leagues": {
+    "tableOrder": "Table order",
+    "tableOrderHint": "Players with the same points are ranked by the criteria switched on, from the top. The name decides the rest.",
+    "tiebreak": {
+      "appearances": "Appearances (more is better)",
+      "legDifference": "Leg difference",
+      "legsWon": "Legs won",
+      "bestPlacement": "Best placement",
+      "avgPlacement": "Average placement"
+    },
+    "leagueFormat": "League format",
+    "formatTable": "Final table decides",
+    "formatTableHint": "The leader after the last round wins the league.",
+    "formatFinals": "Finals Night decides",
+    "formatFinalsHint": "The top players meet in a closing tournament that decides the champion. A B Final can be played for everyone else. By default neither gives league points.",
+    "finalsQualifiers": "Players who qualify",
+    "formatSaved": "League rules saved.",
+    "formatSaveFailed": "Failed to save the league rules.",
+    "startFinalsNight": "Start Finals Night",
+    "startBFinal": "Start B Final",
+    "finalsNightName": "Finals Night – {{season}}",
+    "bFinalName": "B Final – {{season}}",
+    "finalsNight": "Finals Night",
+    "bFinal": "B Final",
+    "finalsNightTagline": "The closing night decides the league champion",
+    "bFinalTagline": "The closing tournament for players outside the Finals",
+    "finalsChampionTitle": "Finals Night – League Champion",
+    "bFinalChampionTitle": "B Final – Results",
+    "leaguePhase": "League phase",
+    "qualifiesForFinals": "Top {{count}} qualify for Finals Night",
+    "leagueChampion": "League champion",
+    "finalsChampion": "Champion: {{name}} (Finals Night)",
+    "bFinalWinner": "B Final winner",
+    "endSeasonNoFinals": "No Finals Night was played this season, so the table decides the champion.",
+    "endSeasonUnplayedFinals": "A Finals tournament of this season hasn't been played. It ends with the season and won't carry over to the next one.",
+    "finalsAlreadyExists": "This season already has that Finals. Open it from Tournaments, or mark it as a normal round first.",
+    "finalsRecalcFailed": "Saved, but the league table couldn't be recalculated. Use Recalculate on the table.",
+    "roundKind": "Round type",
+    "normalRound": "Normal round",
+    "roundKindSaved": "Round type changed and the table recalculated.",
+    "roundKindFailed": "Failed to change the round type.",
+    "finalsCountInTable": "Finals Night also counts in the table",
+    "finalsCountInTableHint": "Its placement points, legs and appearance are added to the league table. The B Final never counts.",
+    "formatTableHasFinals": "This season already has a Finals tournament. It still decides the champion and podium. Delete it, or mark it as a normal round in Tournaments.",
     "notFound": "League not found. It may have been deleted.",
     "leagueNameRequired": "Please enter a league name.",
     "linkFailed": "Failed to add the tournament to the league. It may already belong to another league.",
@@ -1298,6 +1362,7 @@
     "stageFinished": "Final results",
     "sceneWelcome": "Players",
     "scenePodium": "Podium",
+    "merryChristmas": "Merry Christmas! 🎄",
     "playersCount": "Players: {{count}}",
     "recordsTitle": "Records of the night",
     "groupWinners": "Group winners",
@@ -1378,8 +1443,10 @@
     "fiveMarkVisits": "5+ mark visits"
   },
   "practice": {
+    "replaceConfirm": "Start new game",
+    "replaceActive": "You have an unfinished {{game}} session. Starting a new game discards it.",
     "title": "Practice",
-    "subtitle": "Train on your own. Results stay on this device.",
+    "subtitle": "Train on your own, against a friend or a bot.",
     "savedLocally": "Sessions are saved on this device.",
     "resumeTitle": "Session in progress",
     "resume": "Resume",
@@ -1394,7 +1461,7 @@
       },
       "checkout": {
         "title": "Checkout trainer",
-        "desc": "Random finishes from 2 to 170. Hit rate per number.",
+        "desc": "Random finishes from 2 to 170. Track your hit rate.",
         "short": "CO"
       },
       "oneTwentyOne": {
@@ -1414,6 +1481,8 @@
       }
     },
     "setup": {
+      "randomStarts": "Random start",
+      "starterRandom": "Random",
       "title": "New X01 session",
       "startingScore": "Starting score",
       "custom": "Custom",
@@ -1502,6 +1571,8 @@
     "changeSettings": "Change settings",
     "backToPractice": "Back to practice",
     "history": {
+      "confirmDeleteCloud": "Delete this session from this device and your account?",
+      "confirmDelete": "Delete this session?",
       "title": "Practice history",
       "empty": "No sessions yet",
       "emptyHint": "Finish a session and it will show up here.",
@@ -1526,11 +1597,13 @@
     "legWonFew": "Leg won in {{count}} darts",
     "legWonMany": "Leg won in {{count}} darts",
     "checkout": {
+      "finishedIn": "Checked out in",
+      "inOneDart": "dart",
       "setup": {
         "title": "New checkout session",
         "range": "Finishes",
         "attempts": "Attempts",
-        "note": "Type your three-dart total. Land exactly on the target and you pick how many darts it took — and whether it was a double or a bust.",
+        "note": "After your three darts, tap how it ended.",
         "subtitle": "Random finishes, one three-dart visit each.",
         "rangeHint": "Which finishes the trainer draws from.",
         "attemptsHint": "How many finishes before the summary."
@@ -1562,24 +1635,23 @@
         "bestStreak": "Best streak",
         "hardest": "Hardest finishes"
       },
-      "lastAttempt": "Last: {{target}}",
       "dialogHit": "Counts as a finish",
       "dialogBust": "No double — attempt missed",
       "lastAttemptLabel": "Last attempt"
     },
     "oneTwentyOne": {
-      "rules": "Check out the target within three visits (nine darts). Make it and the target goes up by one; miss and it drops by one — never below the target you started on.",
+      "rules": "Check out the target within three visits (nine darts). Make it and the target goes up by one. After a miss it goes back one or stays, as you choose, but never below 121.",
       "setup": {
         "title": "New 121 session",
         "startTarget": "Starting target",
         "rounds": "Rounds",
-        "onFail": "After a miss",
-        "onFail_down": "Drop one",
-        "onFail_stay": "Stay",
         "subtitle": "Nine darts at the target, then it moves.",
-        "startTargetHint": "Also the floor: the target never drops below it.",
-        "roundsHint": "How many rounds before the summary.",
-        "onFailHint": "Dropping one never goes below {{target}}."
+        "startTargetHint": "The target of the first round. 121 is the lowest.",
+        "onFail": "After a miss",
+        "onFail_down": "Go back one",
+        "onFail_stay": "Stay",
+        "onFailHint": "Miss 122 and you go back to 121, or stay on 122.",
+        "roundsHint": "How many rounds before the summary."
       },
       "round": "Round {{current}}",
       "roundOf": "Round {{current}} / {{total}}",
@@ -1603,12 +1675,12 @@
       }
     },
     "aroundTheClock": {
-      "rules": "Hit 1 to 20 in order, then the bull. Fewest darts and fastest time wins.",
+      "rules": "Hit 1 to 20 in order, then the bull. Fewest darts wins. The clock pauses after a minute without a dart.",
       "setup": {
         "title": "New Around the Clock",
         "mode": "Segments",
         "includeBull": "Finish on the bull",
-        "subtitle": "1 to 20 in order, against the clock.",
+        "subtitle": "1 to 20 in order, in as few darts as you can.",
         "modeHint": "Which segment counts as a hit."
       },
       "modes": {
@@ -1630,6 +1702,7 @@
       "hitCount": "{{hit}} / {{total}} hit"
     },
     "bests": {
+      "strongestBot": "Strongest bot beaten",
       "title": "Personal bests",
       "profileTitle": "Practice",
       "openPractice": "Open practice",
@@ -1640,8 +1713,7 @@
       "bestHitRate": "Best hit rate",
       "fewestDarts": "Fewest darts",
       "fastestTime": "Fastest time",
-      "bestMpr": "Best MPR",
-      "mostLegs": "Most legs won"
+      "bestMpr": "Best MPR"
     },
     "sync": {
       "signInTitle": "Keep your history",
@@ -1779,6 +1851,7 @@
         "points": "Points",
         "hitPercent": "Checkout hit rate",
         "successPercent": "121 success rate",
+        "highestSuccess": "Highest 121 target made",
         "avgDartsPerTarget": "Darts per target",
         "mpr": "MPR",
         "wins": "Wins",
