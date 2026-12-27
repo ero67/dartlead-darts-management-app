@@ -43,7 +43,7 @@ function saveSessionIds(tournamentId, matchId) {
     } else {
       sessionStorage.removeItem(SESSION_MATCH_KEY);
     }
-  } catch (e) {
+  } catch {
     // sessionStorage may be unavailable in some contexts
   }
 }
@@ -54,7 +54,7 @@ function getSavedSessionIds() {
       tournamentId: sessionStorage.getItem(SESSION_TOURNAMENT_KEY),
       matchId: sessionStorage.getItem(SESSION_MATCH_KEY)
     };
-  } catch (e) {
+  } catch {
     return { tournamentId: null, matchId: null };
   }
 }
@@ -231,7 +231,7 @@ function tournamentReducer(state, action) {
       };
     }
 
-    case ACTIONS.START_PLAYOFFS:
+    case ACTIONS.START_PLAYOFFS: {
       if (!state.currentTournament) {
         console.error('No current tournament to start playoffs');
         return state;
@@ -251,6 +251,7 @@ function tournamentReducer(state, action) {
           t.id === state.currentTournament.id ? tournamentWithPlayoffs : t
         )
       };
+    }
 
     default:
       return state;

@@ -23,7 +23,8 @@ export default defineConfig([
       },
     },
     rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      // `const { secret, ...rest } = row` is how we drop a field
+      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]', ignoreRestSiblings: true }],
     },
   },
   {
@@ -37,8 +38,8 @@ export default defineConfig([
     languageOptions: { globals: globals.node },
   },
   {
-    // shadcn/ui files export cva variants next to their components
-    files: ['src/components/ui/**/*.jsx'],
+    // shadcn/ui files export cva variants, and contexts their hook, next to the component
+    files: ['src/components/ui/**/*.jsx', 'src/contexts/**/*.jsx'],
     rules: { 'react-refresh/only-export-components': 'off' },
   },
 ])

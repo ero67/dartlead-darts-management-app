@@ -1,0 +1,66 @@
+# Runs on every pull request, and on main so a direct push is checked too.
+# Two independent jobs: the web app and the Python assistant.
+#
+# No secrets on purpose: nothing here talks to a database or an AI provider.
+# The placeholder values only let the code start. The Cypress tests are not run
+# here, they need a database with test data.
+
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Web app
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CYPRESS_INSTALL_BINARY: 0
+      VITE_SUPABASE_URL: https://placeholder.supabase.co
+      VITE_SUPABASE_ANON_KEY: placeholder
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Every check runs even when an earlier one failed, so one push shows all problems.
+      - name: Lint
+        run: npm run lint
+      - name: Tests
+        if: ${{ !cancelled() }}
+        run: npm test
+      - name: Build
+        if: ${{ !cancelled() }}
+        run: npm run build
+
+  assistant:
+    name: Assistant
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: assistant
+    env:
+      SUPABASE_URL: https://placeholder.supabase.co
+      SUPABASE_ANON_KEY: placeholder
+      GOOGLE_API_KEY: placeholder
+      OPENROUTER_API_KEY: placeholder
+      ANSWER_MODEL: placeholder
+      LANGFUSE_TRACING_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked
+      - run: uv run --no-sync pytest -q

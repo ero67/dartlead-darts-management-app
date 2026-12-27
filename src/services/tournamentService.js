@@ -910,7 +910,7 @@ export const tournamentService = {
       if (matchesError) throw matchesError;
 
       // Update tournament status to 'started'
-      const { data: updatedTournament, error: updateError } = await supabase
+      const { error: updateError } = await supabase
         .from('tournaments')
         .update({ 
           status: 'started',
@@ -2088,7 +2088,6 @@ export const tournamentService = {
     for (const key of ['player1Stats', 'player2Stats']) {
       const stats = p_result[key];
       if (stats && Array.isArray(stats.visitScores)) {
-        // eslint-disable-next-line no-unused-vars
         const { visitScores, ...rest } = stats;
         p_result[key] = rest;
       }

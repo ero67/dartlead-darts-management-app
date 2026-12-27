@@ -227,7 +227,7 @@ export const leagueService = {
   // Delete league (soft delete)
   async deleteLeague(leagueId) {
     try {
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from('leagues')
         .update({
           deleted: true,
@@ -257,9 +257,7 @@ export const leagueService = {
   // Add members to league
   async addMembers(leagueId, players) {
     try {
-      // players can be array of player IDs or array of player objects with id
-      const playerIds = players.map(p => typeof p === 'string' ? p : p.id);
-
+      // players can be array of player IDs or array of player objects with id.
       // Check if players exist, create if needed
       const membersToAdd = [];
       for (const player of players) {
@@ -919,7 +917,7 @@ export const leagueService = {
       const allGroupPlayers = [];
       (tournamentData.groups || []).forEach(group => {
         if (group.standings && group.standings.length > 0) {
-          group.standings.forEach((standing, index) => {
+          group.standings.forEach((standing) => {
             if (standing.player?.id && !placedPlayerIds.has(standing.player.id)) {
               allGroupPlayers.push({
                 playerId: standing.player.id,
