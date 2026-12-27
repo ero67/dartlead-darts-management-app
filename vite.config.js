@@ -24,6 +24,9 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(pkg.version),
     __BUILD_SHA__: JSON.stringify(buildSha),
   },
+  // Keeps function and component names in the built code, so a crash report says
+  // `MatchCard` instead of `xe`. Costs about 5% of the compressed size.
+  esbuild: { keepNames: true },
   plugins: [
     react(),
     tailwindcss(),

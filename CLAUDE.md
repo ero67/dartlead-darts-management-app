@@ -8,6 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev              # Dev server at localhost:5173
 npm run build            # Production build (Vite)
 npm run lint             # ESLint
+npm test                 # Unit tests and scripts/check-*.mjs (node --test)
 npm run preview          # Preview production build
 
 # E2E Tests (Cypress) - requires dev server running
@@ -33,6 +34,12 @@ built by `.github/workflows/android.yml` only when a `v*` tag is pushed; the tag
 must equal the `package.json` version (versionCode = MAJOR*10000 + MINOR*100 + PATCH).
 Installed apps keep talking to the live database, so don't drop columns or RPCs
 the last tagged app still uses.
+
+Every pull request runs lint, `npm test`, the build and the assistant tests on GitHub
+(`.github/workflows/checks.yml`, no secrets, no database). Cypress is not part of it.
+
+Crashes on people's devices are reported to `crash_reports` (`src/services/crashReportService.js`)
+and shown to admins in the admin panel, tab Crashes. Nothing is sent from the dev server.
 
 **Every pull request adds a release note.** Before opening a PR, add what changed for
 users to `src/data/releaseNotes.js` (Slovak and English, under `everyone` or

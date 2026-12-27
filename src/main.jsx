@@ -10,7 +10,10 @@ import '@fontsource/barlow-condensed/latin-600.css'
 import '@fontsource/barlow-condensed/latin-ext-600.css'
 import './tailwind.css'
 import App from './App.jsx'
+import { crashReportService } from './services/crashReportService.js'
 import { initTestAPI } from './utils/testAPI.js'
+
+crashReportService.listen()
 
 // Initialize test API for Cypress (development only)
 initTestAPI()
