@@ -1,0 +1,129 @@
+// What's new: shown once in a popup on the dashboard, and all of it on /news.
+// For a release worth announcing, add a note ON TOP: both languages, one note
+// per day, dated the day it reaches the website. Skip small fixes.
+export const releaseNotes = [
+  {
+    date: '2026-12-27',
+    everyone: [
+      {
+        en: {
+          title: 'Your own practice history',
+          text: 'People sharing a device now see only their own practice games. Long games save reliably too.',
+        },
+        sk: {
+          title: 'Vlastná história tréningu',
+          text: 'Keď zariadenie používa viac ľudí, každý vidí len svoje tréningy. Spoľahlivo sa ukladajú aj dlhé hry.',
+        },
+      },
+      {
+        en: {
+          title: 'Quicker X01 setup',
+          text: 'Pick 701, 501, 301 or your own score, and let a random draw decide who starts against the bot.',
+        },
+        sk: {
+          title: 'Rýchlejšie nastavenie X01',
+          text: 'Vyberte si 701, 501, 301 alebo vlastné skóre a nechajte náhodu určiť, kto začne proti botovi.',
+        },
+      },
+    ],
+  },
+  {
+    date: '2026-12-17',
+    managers: [
+      {
+        en: {
+          title: 'Finals Night',
+          text: 'End the season with a closing tournament for the top of the table, and a B Final for the rest. Turn it on in league settings, under League format.',
+        },
+        sk: {
+          title: 'Finálový večer',
+          text: 'Ukončite sezónu záverečným turnajom pre najlepších z tabuľky a B finále pre ostatných. Zapnete ho v nastaveniach ligy, v časti Formát ligy.',
+        },
+      },
+      {
+        en: {
+          title: 'Your own table order',
+          text: 'Choose what decides between players level on points: appearances, leg difference, legs won or placement.',
+        },
+        sk: {
+          title: 'Vlastné poradie v tabuľke',
+          text: 'Určte, čo rozhodne pri rovnosti bodov: účasť, rozdiel legov, vyhrané legy alebo umiestnenie.',
+        },
+      },
+      {
+        en: {
+          title: 'More control over playoffs',
+          text: 'Reorder the seeds in a playoff-only tournament before you start the playoffs, and give the 3rd place match its own number of legs.',
+        },
+        sk: {
+          title: 'Viac možností v play-off',
+          text: 'V turnaji bez skupín upravte nasadenie ešte pred spustením play-off a zápasu o 3. miesto nastavte vlastný počet legov.',
+        },
+      },
+    ],
+  },
+  {
+    date: '2026-12-08',
+    everyone: [
+      {
+        en: {
+          title: 'Live match stats',
+          text: 'See averages on live matches, and tap one to follow it visit by visit.',
+        },
+        sk: {
+          title: 'Štatistiky naživo',
+          text: 'Pri živých zápasoch vidíte priemery a po ťuknutí na zápas aj každý náhod.',
+        },
+      },
+    ],
+    managers: [
+      {
+        en: {
+          title: 'Boards stay on the TV',
+          text: 'Live boards no longer disappear while standings and stats rotate beside them. Click a board to pin its match.',
+        },
+        sk: {
+          title: 'Terče ostávajú na TV',
+          text: 'Živé terče už nezmiznú, tabuľky a štatistiky sa striedajú vedľa nich. Kliknutím na terč zápas pripnete.',
+        },
+      },
+    ],
+  },
+  {
+    date: '2026-11-28',
+    everyone: [
+      {
+        en: {
+          title: 'New player profile',
+          text: 'Form comes first, and matches, tournaments and leagues each have their own tab.',
+        },
+        sk: {
+          title: 'Nový profil hráča',
+          text: 'Na prvom mieste je forma. Zápasy, turnaje a ligy majú vlastné záložky.',
+        },
+      },
+      {
+        en: {
+          title: 'More on every card',
+          text: 'Tournament cards show the winner, league cards the current leader and the next round.',
+        },
+        sk: {
+          title: 'Viac na kartách',
+          text: 'Karta turnaja ukazuje víťaza, karta ligy aktuálneho lídra a ďalšie kolo.',
+        },
+      },
+    ],
+    managers: [
+      {
+        en: {
+          title: 'A TV that follows the night',
+          text: 'The TV display moves from groups to playoffs to the podium by itself, and shows who plays next.',
+        },
+        sk: {
+          title: 'TV sleduje priebeh večera',
+          text: 'Obrazovka sama prechádza od skupín cez play-off až po stupne víťazov a ukazuje, kto hrá ďalej.',
+        },
+      },
+    ],
+  },
+];

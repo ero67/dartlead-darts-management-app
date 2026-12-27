@@ -34,6 +34,9 @@ must equal the `package.json` version (versionCode = MAJOR*10000 + MINOR*100 + P
 Installed apps keep talking to the live database, so don't drop columns or RPCs
 the last tagged app still uses.
 
+A change worth announcing to users gets a note on top of `src/data/releaseNotes.js`
+(Slovak and English): a one-time "What's new" popup on the dashboard, plus `/news`.
+
 ## Architecture
 
 React 19 SPA with Supabase (PostgreSQL + Auth) backend, built with Vite, deployed on Vercel.

@@ -21,6 +21,8 @@ import './match-helpers'
 // Cypress clears storage between tests, so set it before every page load.
 Cypress.on('window:before:load', (win) => {
   win.localStorage.setItem('language', 'en')
+  // The "What's new" popup would cover the dashboard after login (release-notes.cy.js wants it).
+  if (!Cypress.env('showNews')) win.localStorage.setItem('dartlead-news-seen', '9999-12-31')
 })
 
 // Alternatively you can use CommonJS syntax:

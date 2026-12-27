@@ -29,6 +29,14 @@
     "practice": "Practice",
     "menu": "Menu"
   },
+  "news": {
+    "title": "What's new",
+    "description": "The latest changes in DartLead.",
+    "everyone": "For everyone",
+    "managers": "For managers",
+    "gotIt": "Got it",
+    "allNews": "All news"
+  },
   "dashboard": {
     "title": "Dashboard",
     "myDashboard": "My Dashboard",

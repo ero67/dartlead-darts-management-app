@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Menu, Home, Trophy, Users, Target, LogOut, User, Moon, Sun, Shield, Crown, Badge as BadgeIcon, Monitor, Globe, ChevronsUpDown, Check } from 'lucide-react';
+import { Menu, Home, Trophy, Users, Target, LogOut, User, Moon, Sun, Shield, Crown, Badge as BadgeIcon, Monitor, Globe, ChevronsUpDown, Check, Sparkles } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useAdmin } from '../contexts/AdminContext';
 import { useAssistant } from '../contexts/AssistantContext';
@@ -102,6 +102,8 @@ export function Navigation({ currentView, onViewChange, tournament }) {
         ...(isAdmin ? [{ id: '/admin', label: t('navigation.adminPanel'), icon: Shield }] : []),
       ],
     }] : []),
+    // Here and not in the footer: the footer is fixed, and on small phones it would push the main links out of view.
+    { label: t('news.title'), items: [{ id: '/news', label: t('news.title'), icon: Sparkles }] },
   ];
 
   const go = (view) => {
