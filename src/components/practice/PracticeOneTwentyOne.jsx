@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Keyboard, Repeat, Target } from 'lucide-react';
+import { Keyboard, Repeat, Target, TrendingDown } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { DartKeypad } from '../scoring/DartKeypad';
 import { TurnTotalKeypad } from '../scoring/TurnTotalKeypad';
@@ -25,9 +25,9 @@ import checkoutData from '../../data/checkouts.json';
 
 const GAME = 'oneTwentyOne';
 const FLASH_MS = 900;
-const START_OPTIONS = [61, 81, 101, 121];
+const START_OPTIONS = [121, 130, 140, 150];
 const VISITS = 3;
-const DEFAULT_SETTINGS = { startTarget: 121, roundsTarget: 10, scoringMode: 'dart' };
+const DEFAULT_SETTINGS = { startTarget: 121, roundsTarget: 10, scoringMode: 'dart', onFail: 'down' };
 
 // The nearest target that can be played; null for something that is no number.
 const settleTarget = (text) => {
@@ -43,7 +43,8 @@ const sanitize = (saved) => {
   return {
     startTarget,
     roundsTarget,
-    scoringMode: saved.scoringMode === 'turnTotal' ? 'turnTotal' : 'dart'
+    scoringMode: saved.scoringMode === 'turnTotal' ? 'turnTotal' : 'dart',
+    onFail: saved.onFail === 'stay' ? 'stay' : 'down'
   };
 };
 
@@ -200,6 +201,15 @@ export function PracticeOneTwentyOne() {
             value={roundsLabel}
           >
             <PracticeChips options={ROUND_OPTIONS} value={settings.roundsTarget} onChange={(roundsTarget) => setSettings(s => ({ ...s, roundsTarget }))} render={(n) => (n === null ? t('practice.setup.unlimited') : n)} />
+          </PracticeField>
+
+          <PracticeField
+            icon={TrendingDown}
+            label={t('practice.oneTwentyOne.setup.onFail')}
+            hint={t('practice.oneTwentyOne.setup.onFailHint')}
+            value={t(`practice.oneTwentyOne.setup.onFail_${settings.onFail}`)}
+          >
+            <PracticeChips options={['down', 'stay']} value={settings.onFail} onChange={(onFail) => setSettings(s => ({ ...s, onFail }))} render={(v) => t(`practice.oneTwentyOne.setup.onFail_${v}`)} />
           </PracticeField>
 
           <PracticeField
