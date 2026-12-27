@@ -155,7 +155,8 @@ Players can sign up for a tournament themselves while it has the
 **Registration** status:
 
 1. The manager presses **Copy registration link** in the
-   **Registration Requests** card and shares the link.
+   **Registration Requests** card and shares the link, or presses **QR code**
+   there and lets players scan it.
 2. The player opens the link and logs in (**Log in**). A player without a
    display name is asked to enter the name they want to play under.
 3. The player presses **Register for Tournament**. The status shows
@@ -168,6 +169,14 @@ A player can cancel a pending request with **Withdraw**. If another account
 already uses the same player name, registration fails and a manager has to
 add the player manually. Managers can also see pending registrations of all
 their tournaments in **Manager Panel** → **Registrations**.
+
+## QR code for a tournament
+
+A manager opens the tournament's QR code with the **QR code** button: in the
+**Registration Requests** card before the start, at the top of the tournament
+page after it. Scanning it opens the tournament, where players register before
+the start and follow the matches live after it. **Save image** saves a picture to
+print or send. The TV display shows the same code before the tournament starts.
 
 ## Starting a tournament
 
@@ -374,6 +383,8 @@ entered on the scoring device.
 The TV display is a wall screen for the venue. To open it, press **TV mode** on
 the tournament page; it opens `/tv/<tournament id>` in a new tab. No login is
 needed.
+
+Before the start it shows the registered players and a QR code to sign up.
 
 The TV display rotates every 12 seconds between the available views:
 
