@@ -129,15 +129,21 @@ Players are added on the tournament's registration page while the tournament
 has the **Registration** status. A manager uses the **Players** card, which has
 these tabs:
 
-- **One by one**: type a name in **Enter player name** and press
-  **Add Player** (or Enter to add and keep typing the next name).
-- **Paste a list**: paste names separated by semicolons or new lines, then
-  press **Add N players**. Duplicates and names already in the tournament are
-  skipped.
 - **App users**: search registered accounts by name or email and add them
   directly. Their results are linked to their profile.
 - **From league** (league tournaments only): tap league members who are coming
   and press **Add selected: N**.
+- **Name, no account**: type a name in **Enter player name** and press
+  **Add Player** (or Enter to add and keep typing the next name).
+- **List, no account**: paste names separated by semicolons or new lines, then
+  press **Add N players**. Duplicates and names already in the tournament are
+  skipped.
+
+Players do not need an account to play. Without one they cannot sign up
+themselves or see their results under their own login. Managers see a
+**No account** mark on such players and how many there are. A player who later
+creates an account with the same name and registers gets their earlier results
+linked when the manager who added them approves the request.
 
 A tournament holds at most 64 players and needs at least 2 to start. A player
 can be removed with **Remove Player** only before the tournament starts.
@@ -157,7 +163,7 @@ Players can sign up for a tournament themselves while it has the
 1. The manager presses **Copy registration link** in the
    **Registration Requests** card and shares the link, or presses **QR code**
    there and lets players scan it.
-2. The player opens the link and logs in (**Log in**). A player without a
+2. The player opens the link and presses **Create account** or **Log in**. A player without a
    display name is asked to enter the name they want to play under.
 3. The player presses **Register for Tournament**. The status shows
    **Registration Pending** until a manager decides.
@@ -182,6 +188,10 @@ print or send. The TV display shows the same code before the tournament starts.
 
 To start a tournament, a manager presses **Start Tournament** on the
 registration page (shown once at least 2 players are added).
+
+If some players have no account, a reminder lists them first and shows the QR
+code to sign up with. **Back** returns to the registration page, where the
+manager approves the new requests; **Start anyway** continues without accounts.
 
 - **Group stage tournaments**: a **Groups preview (edit before start)** dialog
   shows the drawn groups. Use **Move to group** to move a player, or
