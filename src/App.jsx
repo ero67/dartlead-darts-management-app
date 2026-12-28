@@ -23,6 +23,7 @@ import { TournamentsList } from './components/TournamentsList';
 import { LeaguesList } from './components/LeaguesList';
 import { Auth } from './components/Auth';
 import { LandingPage } from './components/LandingPage';
+import { GuidesPage } from './components/FeatureVideos';
 import { OfflineBanner } from './components/OfflineBanner';
 import { AssistantChat } from './components/assistant/AssistantChat';
 import { PullToRefresh } from './components/PullToRefresh';
@@ -609,6 +610,7 @@ function AppContent() {
           <Route path="/practice/cricket" element={<PracticeCricket />} />
           <Route path="/login" element={<Auth />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/guides" element={<GuidesPage />} />
           <Route path="/news" element={<ReleaseNotesPage />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="/delete-account" element={<DeleteAccountInfo />} />

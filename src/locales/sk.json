@@ -29,6 +29,138 @@
     "practice": "Tréning",
     "menu": "Menu"
   },
+  "videos": {
+    "eyebrow": "Návody",
+    "title": "Pozrite si DartLead v akcii",
+    "description": "Ako DartLead funguje, krok za krokom. Zvuk netreba.",
+    "play": "Prehrať video: {{title}}",
+    "failed": "Video sa nepodarilo načítať. Skontrolujte pripojenie a skúste to neskôr.",
+    "groups": {
+      "everyone": "Pre všetkých",
+      "organizers": "Pre organizátorov"
+    },
+    "items": {
+      "match-night": {
+        "title": "Herný večer od prvej šípky po finále",
+        "desc": "Jeden večer na TV tabuli, pri terči aj vo vašom mobile.",
+        "chapters": [
+          {
+            "title": "Na TV",
+            "steps": [
+              "Zobrazte živé terče na ktorejkoľvek obrazovke",
+              "Sledujte šance na výhru a tabuľky",
+              "Každá 180-ka sa oslávi"
+            ]
+          },
+          {
+            "title": "Pri terči",
+            "steps": [
+              "Ťuknite každú šípku",
+              "Držte sa navrhnutého checkoutu",
+              "Skórujte ďalej aj bez internetu",
+              "Po pripojení sa výsledok uloží"
+            ]
+          },
+          {
+            "title": "Turnaj",
+            "steps": [
+              "Pozrite si v tabuľke, kto postupuje",
+              "Sledujte víťazov v pavúku"
+            ]
+          },
+          {
+            "title": "Po zápase",
+            "steps": [
+              "Porovnajte oboch hráčov",
+              "Nájdite moment, ktorý rozhodol"
+            ]
+          }
+        ]
+      },
+      "practice": {
+        "title": "Tréning",
+        "desc": "Trénujte sami alebo proti botovi, ktorému budete stačiť. Zadarmo a bez účtu.",
+        "chapters": [
+          {
+            "steps": [
+              "Vyberte si jednu z piatich hier",
+              "Nastavte, aký dobrý je bot",
+              "Hoďte a bot odpovie"
+            ]
+          }
+        ]
+      },
+      "setup": {
+        "title": "Turnaj krok za krokom",
+        "desc": "Jeden večer od prázdneho formulára po prvé zápasy, za necelú minútu.",
+        "chapters": [
+          {
+            "steps": [
+              "Pomenujte turnaj a zvoľte formát",
+              "Nastavte legy, skupiny a play-off",
+              "Ukážte QR kód, aby sa hráči prihlásili",
+              "Schváľte prihlásených",
+              "Ostatných pridajte ako zoznam mien",
+              "Zamiešajte skupiny, kým vám žreb nesadne",
+              "Ťuknutím hráča presuňte alebo vymeňte",
+              "Spustite turnaj",
+              "Zadajte počet terčov a rozdeľte na ne zápasy",
+              "Vyberte, kto ešte môže zapisovať skóre"
+            ]
+          }
+        ]
+      },
+      "run-league": {
+        "title": "Liga od prvého kola po víťaza",
+        "desc": "Čo nastavíte ako manažér, čo uvidia hráči a ako sa končí sezóna.",
+        "chapters": [
+          {
+            "title": "Pre manažérov",
+            "steps": [
+              "Založte ligu",
+              "Nastavte predvoľby pre všetky kolá",
+              "Určte body za každé miesto",
+              "Zvoľte, či rozhodne tabuľka alebo Finálový večer",
+              "Pridajte logo",
+              "Pozvite ďalších manažérov",
+              "Schváľte hráčov, ktorí sa chcú pridať",
+              "Skopírujte posledné kolo do ďalšieho",
+              "Pridajte bonusové alebo trestné body"
+            ]
+          },
+          {
+            "title": "Pre hráčov",
+            "steps": [
+              "Sledujte tabuľku a formu hráčov",
+              "Porovnajte 180-ky, checkouty a priemery",
+              "Pozrite si vzájomné zápasy a šance na výhru",
+              "Otvorte profil ktoréhokoľvek hráča"
+            ]
+          },
+          {
+            "title": "Koniec sezóny",
+            "steps": [
+              "Uzavrite sezónu a začnite novú",
+              "Vráťte sa k stupňom víťazov a boju o body"
+            ]
+          }
+        ]
+      },
+      "fixes": {
+        "title": "Keď sa niečo pokazí",
+        "desc": "Opravte výsledok alebo označte hráča, ktorý odišiel. Kontumácie sa doplnia samy.",
+        "chapters": [
+          {
+            "steps": [
+              "Opravte nesprávny výsledok",
+              "Označte hráča, ktorý musel odísť",
+              "Jeho zvyšné zápasy sa skončia kontumačne"
+            ]
+          }
+        ]
+      }
+    }
+  },
   "news": {
     "title": "Čo je nové",
     "description": "Najnovšie zmeny v DartLeade.",
