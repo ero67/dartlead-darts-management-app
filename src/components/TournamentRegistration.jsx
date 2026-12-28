@@ -24,6 +24,7 @@ import { GroupsPreviewDialog } from './registration/GroupsPreviewDialog';
 import { getPublicAppUrl } from '../utils/publicUrl';
 import { getUserDisplayName } from '../utils/userDisplayName';
 import { cloneTournamentPath } from '../utils/cloneTournament';
+import { syncPlayers, tooSmallGroup } from '../utils/draftGroups';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { confirmDialog } from '../lib/confirmDialog';
@@ -109,7 +110,7 @@ export function TournamentRegistration({ tournament, onBack, onDeleteTournament 
     })()
   });
   const [seededPlayerIds, setSeededPlayerIds] = useState(new Set());
-  const { addPlayerToTournament, removePlayerFromTournament, startTournament, updateTournamentSettings, registerForTournament, getTournamentRegistrations, approveRegistration, rejectRegistration, withdrawRegistration, getTournament } = useTournament();
+  const { addPlayerToTournament, removePlayerFromTournament, startTournament, updateTournamentSettings, registerForTournament, getTournamentRegistrations, approveRegistration, rejectRegistration, withdrawRegistration, getTournament, refreshCurrentTournament } = useTournament();
 
   // Self-registration state
   const [myRegistration, setMyRegistration] = useState(null);
@@ -463,27 +464,6 @@ export function TournamentRegistration({ tournament, onBack, onDeleteTournament 
     }
   };
 
-  const movePlayerToGroup = (playerId, toGroupId) => {
-    setDraftGroups(prev => {
-      const fromGroup = prev.find(g => (g.players || []).some(p => p.id === playerId));
-      if (!fromGroup) return prev;
-      if (fromGroup.id === toGroupId) return prev;
-
-      const playerObj = (fromGroup.players || []).find(p => p.id === playerId);
-      if (!playerObj) return prev;
-
-      return prev.map(g => {
-        if (g.id === fromGroup.id) {
-          return { ...g, players: (g.players || []).filter(p => p.id !== playerId) };
-        }
-        if (g.id === toGroupId) {
-          return { ...g, players: [...(g.players || []), playerObj] };
-        }
-        return g;
-      }).filter(g => (g.players || []).length > 0);
-    });
-  };
-
   const regenerateGroupsPreview = () => {
     const generated = tournamentService.generateGroups(players, tournamentSettings.groupSettings, seededPlayerIds);
     setDraftGroups(generated);
@@ -491,7 +471,7 @@ export function TournamentRegistration({ tournament, onBack, onDeleteTournament 
 
   const confirmStartWithGroups = async () => {
     if (isStarting) return;
-    if ((draftGroups || []).some(g => (g.players || []).length < 2)) {
+    if (tooSmallGroup(draftGroups)) {
       toast.error(t('registration.groupNeedsTwoPlayers'));
       return;
     }
@@ -500,6 +480,12 @@ export function TournamentRegistration({ tournament, onBack, onDeleteTournament 
       await startTournament(tournamentSettings.groupSettings, draftGroups);
       setShowGroupsPreview(false);
     } catch (error) {
+      if (error.code === 'players_changed') {
+        setDraftGroups((groups) => syncPlayers(groups, error.players));
+        refreshCurrentTournament(); // so Shuffle draws from the new list too
+        toast.warning(t('registration.playersChangedCheckGroups'));
+        return;
+      }
       console.error('Error starting tournament with custom groups:', error);
       toast.error(t('registration.failedToStartTournament'));
     } finally {
@@ -777,7 +763,7 @@ export function TournamentRegistration({ tournament, onBack, onDeleteTournament 
         onClose={() => setShowGroupsPreview(false)}
         groups={draftGroups}
         seededPlayerIds={seededPlayerIds}
-        onMovePlayer={movePlayerToGroup}
+        onChangeGroups={setDraftGroups}
         onRegenerate={regenerateGroupsPreview}
         onConfirm={confirmStartWithGroups}
         isStarting={isStarting}

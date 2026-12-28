@@ -40,6 +40,16 @@ export const releaseNotes = [
     managers: [
       {
         en: {
+          title: 'The group draw at a glance',
+          text: 'Before the start you see all groups side by side. Tap a player to move them to another group or swap them with someone. If the player list changes on another device in the meantime, your draw stays and you check it before the start.',
+        },
+        sk: {
+          title: 'Rozlosovanie skupín prehľadne',
+          text: 'Pred spustením vidíte všetky skupiny vedľa seba. Ťuknutím hráča presuniete do inej skupiny alebo ho vymeníte s iným. Ak sa medzitým zoznam hráčov zmení na inom zariadení, vaše rozlosovanie zostane a pred spustením si ho skontrolujete.',
+        },
+      },
+      {
+        en: {
           title: 'See who has no account',
           text: 'Adding players now starts with app users. Players without an account are marked, and before the start you can show them the QR code to sign up. You can still add anyone by name.',
         },

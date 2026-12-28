@@ -195,11 +195,15 @@ without accounts, which is fine; **Back** returns to the registration page,
 where the manager approves the new requests. With **Don't show this again**
 ticked, continuing turns the reminder off for that manager on that device.
 
-- **Group stage tournaments**: a **Groups preview (edit before start)** dialog
-  shows the drawn groups. Use **Move to group** to move a player, or
-  **Shuffle / regenerate** for a new draw. Every group needs at least 2
-  players. Press **Start Tournament** in the dialog to create the groups and
-  matches.
+- **Group stage tournaments**: a **Groups** dialog shows the drawn groups side
+  by side; a star marks seeded players. To move a player, tap them and then the
+  letter of the new group. To swap two players, tap one and then the other in a
+  different group. **Shuffle** makes a new draw. A group with only 1 player is
+  highlighted and blocks the start until someone joins it. A group with no
+  players is not created. If a player was added or removed on another device in
+  the meantime, the start stops once and the draw is updated (new players join
+  the smallest groups), so you can check it and start again. Press
+  **Start Tournament** in the dialog to create the groups and matches.
 - **Playoff only tournaments**: the tournament starts directly and the
   manager starts the bracket on the **Playoffs** tab.
 

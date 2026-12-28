@@ -3,6 +3,7 @@ import { isCricketGame } from '../lib/cricket.js'
 import { sortStandings } from '../utils/standings.js'
 import { fetchAllRows } from '../lib/fetchAllRows.js'
 import { roundRobinRounds } from '../utils/groupRounds.js'
+import { syncPlayers } from '../utils/draftGroups.js'
 
 // Group matches in their intended play order. The DB rows carry match_order
 // (migration 20260910190000); rows from before it fall back to insert order.
@@ -835,10 +836,15 @@ export const tournamentService = {
       const playersById = new Map(players.map(p => [p.id, p]));
       const hasCustomGroups = Array.isArray(customGroups) && customGroups.length > 0;
 
+      // Someone joined or left on another device since the draw was made: hand
+      // the list back for a check instead of saving a draw nobody has seen.
+      if (hasCustomGroups && syncPlayers(customGroups, players) !== customGroups) {
+        throw Object.assign(new Error('The player list changed since the draw'), { code: 'players_changed', players });
+      }
+
       let groups = hasCustomGroups ? customGroups : this.generateGroups(players, groupSettings);
 
       // Normalize groups: ensure ids/names exist, players are valid, and regenerate matches from final group players
-      const assignedPlayerIds = new Set();
       groups = groups
         .map((g, i) => {
           const groupId = g?.id || generateId();
@@ -846,8 +852,6 @@ export const tournamentService = {
           const groupPlayers = (g?.players || [])
             .map(p => playersById.get(p?.id) || p)
             .filter(p => p && p.id);
-
-          groupPlayers.forEach(p => assignedPlayerIds.add(p.id));
 
           return {
             id: groupId,
@@ -858,12 +862,6 @@ export const tournamentService = {
           };
         })
         .filter(g => g.players.length > 0);
-
-      // Basic safety: if customGroups missed players, fall back to balanced generation
-      if (hasCustomGroups && assignedPlayerIds.size !== players.length) {
-        console.warn('Custom group assignment did not include all players; falling back to auto-generation.');
-        groups = this.generateGroups(players, groupSettings);
-      }
 
       // A one-player group has no matches and would qualify without playing.
       if (groups.some(g => g.players.length < 2)) {
