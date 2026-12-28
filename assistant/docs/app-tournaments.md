@@ -192,7 +192,8 @@ registration page (shown once at least 2 players are added).
 If some players have no account, a **Do you want to continue?** reminder lists
 them first and shows the QR code to sign up with. **Continue anyway** goes on
 without accounts, which is fine; **Back** returns to the registration page,
-where the manager approves the new requests.
+where the manager approves the new requests. With **Don't show this again**
+ticked, continuing turns the reminder off for that manager on that device.
 
 - **Group stage tournaments**: a **Groups preview (edit before start)** dialog
   shows the drawn groups. Use **Move to group** to move a player, or
