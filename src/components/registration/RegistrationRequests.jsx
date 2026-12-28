@@ -56,8 +56,10 @@ export function RegistrationRequests({ tournament, registrations, error, linkCop
                 <Avatar>
                   <AvatarFallback>{initials(reg.player_name)}</AvatarFallback>
                 </Avatar>
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-sm font-medium">{reg.player_name}</span>
+                {/* The full name must be readable: approving links the player with the same name.
+                    The minimum width sends the buttons to their own line in a narrow card. */}
+                <div className="flex min-w-32 flex-1 flex-col">
+                  <span className="text-sm font-medium [overflow-wrap:anywhere]">{reg.player_name}</span>
                   <span className="text-xs text-muted-foreground">{new Date(reg.created_at).toLocaleDateString()}</span>
                 </div>
                 {reg.status === 'pending' ? (

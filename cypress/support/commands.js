@@ -116,7 +116,7 @@ Cypress.Commands.add('addPlayers', (playerNames) => {
 Cypress.Commands.add('startTournament', () => {
   cy.contains('button', /start tournament/i).click()
   // Players added by name have no account, so the reminder comes first.
-  cy.get('[role="dialog"]').contains('button', /start anyway|spustiť aj tak/i).click()
+  cy.get('[role="dialog"]').contains('button', /continue anyway|pokračovať aj tak/i).click()
   // The groups preview dialog asks for a second confirmation before starting.
   cy.get('[role="dialog"]').contains('button', /start tournament|spustiť turnaj/i).click()
   cy.get('[role="dialog"]').should('not.exist')

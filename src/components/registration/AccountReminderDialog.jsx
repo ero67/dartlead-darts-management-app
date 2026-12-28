@@ -16,14 +16,18 @@ export function AccountReminderDialog({ open, tournament, players, total, onBack
     <Dialog open={open} onOpenChange={(next) => !next && onBack()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{t('common.noAccountCount', { count: players.length, total })}</DialogTitle>
-          <DialogDescription>{t('registration.accountReminderText')}</DialogDescription>
+          <DialogTitle>{t('registration.continueTitle')}</DialogTitle>
+          <DialogDescription>
+            <span className="font-medium text-foreground">{t('common.noAccountCount', { count: players.length, total })}.</span>{' '}
+            {t('registration.continueText')}
+          </DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap gap-1.5">
           {players.map((player) => (
             <Badge key={player.id} variant="secondary" className="font-normal">{player.name}</Badge>
           ))}
         </div>
+        <p className="border-t pt-4 text-sm text-muted-foreground">{t('registration.accountReminderText')}</p>
         <QrCode
           value={`${getPublicAppUrl()}/tournament/${tournament.id}`}
           label={t('qr.scanToRegister')}
@@ -33,7 +37,7 @@ export function AccountReminderDialog({ open, tournament, players, total, onBack
           <Button variant="outline" onClick={onBack}>{t('common.back')}</Button>
           <Button onClick={onStartAnyway}>
             <Play />
-            {t('registration.startAnyway')}
+            {t('registration.continueAnyway')}
           </Button>
         </DialogFooter>
       </DialogContent>
