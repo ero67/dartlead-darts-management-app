@@ -28,7 +28,7 @@ export function Auth() {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
-  const [isLogin, setIsLogin] = useState(true);
+  const [isLogin, setIsLogin] = useState(!location.state?.signUp);
 
   // Where to send the user after login (set by "log in to register" links).
   const from = isSafeRedirectPath(location.state?.from) ? location.state.from : null;

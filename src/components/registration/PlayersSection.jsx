@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { EmptyState } from '../shared/EmptyState';
+import { NoAccountNote } from '../shared/NoAccountNote';
 import { UserSearchPicker } from '../UserSearchPicker';
 import { cn } from '@/lib/utils';
 
@@ -52,6 +53,7 @@ export function PlayersSection({
   const isFull = players.length >= maxPlayers;
   const isOpen = tournament.status === 'open_for_registration';
   const hasGroups = tournament.tournamentType !== 'playoff_only';
+  const noAccountCount = players.filter((p) => !p.user_id).length;
 
   return (
     <Card>
@@ -66,13 +68,13 @@ export function PlayersSection({
       <CardContent className="flex flex-col gap-5">
         {canManage && (
           <Tabs value={addMode} onValueChange={setAddMode}>
-            <TabsList>
-              <TabsTrigger value="name"><UserPlus />{t('registration.addModeSingle')}</TabsTrigger>
-              <TabsTrigger value="bulk"><ClipboardList />{t('registration.addModeBulk')}</TabsTrigger>
+            <TabsList className="h-auto! flex-wrap [&>*]:h-8">
               <TabsTrigger value="users"><Search />{t('registration.addModeUsers')}</TabsTrigger>
               {tournament.leagueId && (
                 <TabsTrigger value="league"><Crown />{t('registration.addModeLeague')}</TabsTrigger>
               )}
+              <TabsTrigger value="name"><UserPlus />{t('registration.addModeSingle')}</TabsTrigger>
+              <TabsTrigger value="bulk"><ClipboardList />{t('registration.addModeBulk')}</TabsTrigger>
             </TabsList>
 
             <TabsContent value="name" className="flex flex-col gap-2">
@@ -92,6 +94,7 @@ export function PlayersSection({
                 </Button>
               </div>
               <p className={hint}>{t('registration.quickAddHint')}</p>
+              <NoAccountNote />
             </TabsContent>
 
             <TabsContent value="bulk" className="flex flex-col gap-3">
@@ -121,6 +124,7 @@ export function PlayersSection({
                 )}
               </div>
               <p className={hint}>{t('registration.playersBulkHelp')}</p>
+              <NoAccountNote />
             </TabsContent>
 
             <TabsContent value="users" className="flex flex-col gap-2">
@@ -218,6 +222,12 @@ export function PlayersSection({
           </p>
         )}
 
+        {canManage && noAccountCount > 0 && (
+          <p className="text-sm font-medium tabular-nums">
+            {t('common.noAccountCount', { count: noAccountCount, total: players.length })}
+          </p>
+        )}
+
         {players.length === 0 ? (
           <EmptyState icon={Users} title={t('registration.noPlayersYet')} />
         ) : (
@@ -242,6 +252,9 @@ export function PlayersSection({
                       <BadgeCheck />
                       <span className="sr-only">{t('common.registeredAccount')}</span>
                     </Badge>
+                  )}
+                  {canManage && !player.user_id && (
+                    <Badge variant="outline" className="font-normal text-muted-foreground">{t('common.noAccount')}</Badge>
                   )}
                   {isOpen && canManage && hasGroups && (
                     <Button

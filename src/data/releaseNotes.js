@@ -18,6 +18,16 @@ export const releaseNotes = [
       },
       {
         en: {
+          title: 'Keep the results you already have',
+          text: 'Played without an account so far? Create one with the same name and sign up. Once the organiser approves you, your earlier results are linked to it.',
+        },
+        sk: {
+          title: 'Doterajšie výsledky vám zostanú',
+          text: 'Hrali ste zatiaľ bez účtu? Vytvorte si ho s rovnakým menom a zaregistrujte sa. Po schválení organizátorom sa vám prepoja aj doterajšie výsledky.',
+        },
+      },
+      {
+        en: {
           title: 'Anonymous usage counts',
           text: 'We now count how many devices open DartLead and how often some features are used. Only daily totals, nothing about you. Details are in the privacy policy.',
         },
@@ -28,6 +38,16 @@ export const releaseNotes = [
       },
     ],
     managers: [
+      {
+        en: {
+          title: 'See who has no account',
+          text: 'Adding players now starts with app users. Players without an account are marked, and before the start you can show them the QR code to sign up. You can still add anyone by name.',
+        },
+        sk: {
+          title: 'Vidíte, kto nemá účet',
+          text: 'Pridávanie hráčov začína používateľmi aplikácie. Hráči bez účtu sú označení a pred spustením im môžete ukázať QR kód na registráciu. Pridať hráča len podľa mena sa dá aj naďalej.',
+        },
+      },
       {
         en: {
           title: 'QR code for your tournament',

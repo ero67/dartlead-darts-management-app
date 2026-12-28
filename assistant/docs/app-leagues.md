@@ -58,9 +58,10 @@ league cannot be undone.
 To add members, a league manager opens the **Players** tab and presses
 **Add Player**. There are two ways:
 
-- **Add by name**: type a **Player name** and press **Add**.
 - **Add from users**: search registered accounts by name or email. Their
   results are linked to their player profile.
+- **Name, no account**: type a **Player name** and press **Add**. The manager
+  sees these members marked **No account**.
 
 Each member has an **Active** switch. Only active members are offered when a
 manager picks players for a new league tournament. **Remove Player** removes a

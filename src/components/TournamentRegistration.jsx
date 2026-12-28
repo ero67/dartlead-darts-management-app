@@ -16,6 +16,7 @@ import { RoundSchedule } from './shared/RoundSchedule';
 import { PlayersSection } from './registration/PlayersSection';
 import { RegistrationRequests } from './registration/RegistrationRequests';
 import { SelfRegistration } from './registration/SelfRegistration';
+import { AccountReminderDialog } from './registration/AccountReminderDialog';
 import { VenueSetup } from './registration/VenueSetup';
 import { TournamentActionsMenu } from './tournament/TournamentActionsMenu';
 import { EditSettingsDialog } from './registration/EditSettingsDialog';
@@ -47,9 +48,12 @@ export function TournamentRegistration({ tournament, onBack, onDeleteTournament 
   const players = useMemo(() => tournament.players || [], [tournament.players]);
   const [newPlayerName, setNewPlayerName] = useState('');
   const [bulkPlayerNames, setBulkPlayerNames] = useState('');
-  // 'name' | 'bulk' | 'users' | 'league' — league tournaments default to
-  // picking players from the league pool.
-  const [addMode, setAddMode] = useState(tournament?.leagueId ? 'league' : 'name');
+  // 'users' | 'league' | 'name' | 'bulk' — league tournaments default to
+  // picking players from the league pool, others to people with an account.
+  const [addMode, setAddMode] = useState(tournament?.leagueId ? 'league' : 'users');
+  // Reminder about players without an account: null | 'open' | 'dismissed'
+  const [accountReminder, setAccountReminder] = useState(null);
+  const playersWithoutAccount = players.filter((p) => !p.user_id);
   const [showEditSettings, setShowEditSettings] = useState(false);
   const [showGroupsPreview, setShowGroupsPreview] = useState(false);
   const [draftGroups, setDraftGroups] = useState([]);
@@ -415,11 +419,25 @@ export function TournamentRegistration({ tournament, onBack, onDeleteTournament 
     });
   };
 
-  const handleStartTournament = async () => {
+  // "Don't show again" is remembered per user on this device.
+  const reminderHiddenKey = `account-reminder-hidden:${user?.id}`;
+  const isReminderHidden = () => {
+    try { return localStorage.getItem(reminderHiddenKey) === '1'; } catch { return false; }
+  };
+
+  const handleStartTournament = () => {
     if (players.length < 2) {
       toast.error(t('registration.needsAtLeast2Players'));
       return;
     }
+    if (playersWithoutAccount.length > 0 && accountReminder !== 'dismissed' && !isReminderHidden()) {
+      setAccountReminder('open');
+      return;
+    }
+    return beginStart();
+  };
+
+  const beginStart = async () => {
     if (isStarting) return;
 
     setIsStarting(true);
@@ -672,7 +690,7 @@ export function TournamentRegistration({ tournament, onBack, onDeleteTournament 
               setShowNameEditor={setShowNameEditor}
               registerLoading={registerLoading}
               error={registrationError}
-              onLogin={() => navigate('/login', { state: { from: `/tournament/${tournament.id}` } })}
+              tournamentId={tournament.id}
               onRegister={handleSelfRegister}
               onWithdraw={handleWithdrawRegistration}
             />
@@ -733,6 +751,25 @@ export function TournamentRegistration({ tournament, onBack, onDeleteTournament 
         playersCount={players.length}
         isSaving={isSavingSettings}
         onSave={updateSettings}
+      />
+
+      <AccountReminderDialog
+        open={accountReminder === 'open'}
+        tournament={tournament}
+        players={playersWithoutAccount}
+        total={players.length}
+        onBack={() => {
+          setAccountReminder(null);
+          // Players may have signed up while the code was on screen.
+          refreshRegistrations();
+        }}
+        onStartAnyway={(isHiddenNextTime) => {
+          if (isHiddenNextTime) {
+            try { localStorage.setItem(reminderHiddenKey, '1'); } catch { /* private mode: it just asks again */ }
+          }
+          setAccountReminder('dismissed');
+          beginStart();
+        }}
       />
 
       <GroupsPreviewDialog
