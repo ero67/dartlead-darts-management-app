@@ -199,6 +199,25 @@ League managers have three buttons on the Tournaments tab:
 **Remove from league** unlinks a tournament from the league. The tournament
 itself is not deleted.
 
+## Closing tournaments: Finals Night, B Final and Women's Final
+
+When the league format in **Settings** is **Finals Night decides**, a league
+manager sees these buttons on the **Tournaments** tab, each until the season
+has that tournament:
+
+- **Start Finals Night**: the top players of the table play for the title. Its
+  winner is the league champion.
+- **Start B Final**: a closing tournament for everyone else.
+- **Start Women's Final**: a closing tournament that decides the women's
+  champion. Nobody is picked in advance; the manager selects the players.
+
+A tournament that already exists can be changed too: open the **…** menu next to
+the round and choose the **Round type** (**Normal round**, **Finals Night**,
+**B Final** or **Women's Final**). A season can have one of each.
+
+The B Final and the Women's Final never add points to the league table. The
+Finals Night adds them only when **Finals Night also counts in the table** is on.
+
 ## League leaderboard
 
 The **Leaderboard** tab shows the current season's table with the columns
@@ -241,7 +260,7 @@ the season's own page, which has its own link to share. From top to bottom it
 shows:
 
 - the podium (from the Finals Night if one was played, otherwise from the
-  table) and the B Final winner
+  table), the B Final winner and the women's champion
 - the number of rounds, players, matches and 180s
 - **Points race**: a chart of total points after each round for the top 5
   players. Picking a name follows that player; moving along the chart shows the
