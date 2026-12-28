@@ -5,6 +5,18 @@
 export const releaseNotes = [
   {
     date: '2026-12-28',
+    everyone: [
+      {
+        en: {
+          title: 'Leader and next round without signing in',
+          text: 'The leagues list shows who leads each league and when the next round is, even when you are not signed in.',
+        },
+        sk: {
+          title: 'Líder a ďalšie kolo aj bez prihlásenia',
+          text: 'Zoznam líg ukazuje, kto ligu vedie a kedy je ďalšie kolo, aj keď nie ste prihlásení.',
+        },
+      },
+    ],
     managers: [
       {
         en: {
