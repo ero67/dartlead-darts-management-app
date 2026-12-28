@@ -65,7 +65,7 @@ export function LeagueDetail({ leagueId, onBack, onCreateTournament, onSelectTou
   const [editForm, setEditForm] = useState({ name: '', description: '' });
   const [newPlayerName, setNewPlayerName] = useState('');
   const [isAddingPlayer, setIsAddingPlayer] = useState(false);
-  const [addMode, setAddMode] = useState('name'); // 'name' or 'users'
+  const [addMode, setAddMode] = useState('users'); // 'users' or 'name'
   // In-flight guards — every one of these actions used to be double-clickable
   const [isSavingLeague, setIsSavingLeague] = useState(false);
   const [isSavingLogo, setIsSavingLogo] = useState(false);

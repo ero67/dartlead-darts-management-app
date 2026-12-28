@@ -12,30 +12,15 @@ describe('Tournament Registration Flow', () => {
   })
 
   it('should add players to tournament', () => {
-    // Add first player
-    cy.get('input[placeholder*="player name" i], input[placeholder*="enter player" i]').first()
-      .type('Test Player 1')
-    cy.contains('button', /add player/i).click()
-    
-    // Verify player was added
-    cy.contains('Test Player 1').should('be.visible')
-    
-    // Add more players
-    cy.get('input[placeholder*="player name" i], input[placeholder*="enter player" i]').first()
-      .clear().type('Test Player 2')
-    cy.contains('button', /add player/i).click()
-    cy.contains('Test Player 2').should('be.visible')
+    // addPlayer checks that the player shows up in the list
+    cy.addPlayer('Test Player 1')
+    cy.addPlayer('Test Player 2')
   })
 
   it('should add multiple players quickly', () => {
     const players = ['Player 1', 'Player 2', 'Player 3', 'Player 4']
     
-    players.forEach((playerName) => {
-      cy.get('input[placeholder*="player name" i], input[placeholder*="enter player" i]').first()
-        .clear().type(playerName)
-      cy.contains('button', /add player/i).click()
-      cy.contains(playerName).should('be.visible')
-    })
+    cy.addPlayers(players)
     
     // Verify all players are listed
     cy.contains(/players.*4|hráči.*4/i).should('be.visible')

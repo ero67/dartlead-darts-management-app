@@ -16,8 +16,28 @@ export const releaseNotes = [
           text: 'Zoznam líg ukazuje, kto ligu vedie a kedy je ďalšie kolo, aj keď nie ste prihlásení.',
         },
       },
+      {
+        en: {
+          title: 'Keep the results you already have',
+          text: 'Played without an account so far? Create one with the same name and sign up. Once the organiser approves you, your earlier results are linked to it.',
+        },
+        sk: {
+          title: 'Doterajšie výsledky vám zostanú',
+          text: 'Hrali ste zatiaľ bez účtu? Vytvorte si ho s rovnakým menom a zaregistrujte sa. Po schválení organizátorom sa vám prepoja aj doterajšie výsledky.',
+        },
+      },
     ],
     managers: [
+      {
+        en: {
+          title: 'See who has no account',
+          text: 'Adding players now starts with app users. Players without an account are marked, and before the start you can show them the QR code to sign up. You can still add anyone by name.',
+        },
+        sk: {
+          title: 'Vidíte, kto nemá účet',
+          text: 'Pridávanie hráčov začína používateľmi aplikácie. Hráči bez účtu sú označení a pred spustením im môžete ukázať QR kód na registráciu. Pridať hráča len podľa mena sa dá aj naďalej.',
+        },
+      },
       {
         en: {
           title: 'QR code for your tournament',

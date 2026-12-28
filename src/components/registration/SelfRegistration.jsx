@@ -5,6 +5,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { DisplayNameEditor } from '../DisplayNameEditor';
+import { AccountInvite } from '../shared/AccountInvite';
 
 const approvedAlert = 'border-transparent bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200';
 const pendingAlert = 'border-transparent bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200';
@@ -20,24 +21,14 @@ export function SelfRegistration({
   setShowNameEditor,
   registerLoading,
   error,
-  onLogin,
+  tournamentId,
   onRegister,
   onWithdraw,
 }) {
   const { t } = useLanguage();
 
   if (!user) {
-    return (
-      <Card>
-        <CardContent className="flex flex-col items-start gap-3">
-          <p className="text-sm text-muted-foreground">{t('registration.loginToRegisterHint')}</p>
-          <Button onClick={onLogin}>
-            <UserCheck />
-            {t('registration.loginToRegister')}
-          </Button>
-        </CardContent>
-      </Card>
-    );
+    return <AccountInvite hint={t('registration.loginToRegisterHint')} from={`/tournament/${tournamentId}`} />;
   }
 
   return (

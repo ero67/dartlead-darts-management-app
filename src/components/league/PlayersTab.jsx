@@ -12,7 +12,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { AccountInvite } from '../shared/AccountInvite';
 import { EmptyState } from '../shared/EmptyState';
+import { NoAccountNote } from '../shared/NoAccountNote';
 import { PlayerLink } from './PlayerLink';
 import { cn } from '@/lib/utils';
 
@@ -30,6 +32,8 @@ export function PlayersTab({
   const { t } = useLanguage();
   const pendingCount = leagueRegistrations.filter(r => r.status === 'pending').length;
 
+  const noAccountCount = (league.members || []).filter(m => !m.player?.user_id).length;
+
   const errorAlert = registrationError && (
     <Alert variant="destructive">
       <AlertCircle />
@@ -39,6 +43,8 @@ export function PlayersTab({
 
   return (
     <div className="flex flex-col gap-6">
+      {!user && <AccountInvite hint={t('leagues.loginToJoinHint')} from={`/league/${league.id}?tab=players`} />}
+
       {/* Player Self-Registration (non-managers) */}
       {user && !isManager && (
         <div className="flex flex-col gap-3">
@@ -176,7 +182,7 @@ export function PlayersTab({
                 onClick={() => {
                   setIsAddingPlayer(false);
                   setNewPlayerName('');
-                  setAddMode('name');
+                  setAddMode('users');
                 }}
               >
                 <X />
@@ -186,21 +192,24 @@ export function PlayersTab({
           <CardContent>
             <Tabs value={addMode} onValueChange={setAddMode} className="gap-4">
               <TabsList>
-                <TabsTrigger value="name">{t('userSearch.addByName')}</TabsTrigger>
                 <TabsTrigger value="users">{t('userSearch.addFromUsers')}</TabsTrigger>
+                <TabsTrigger value="name">{t('userSearch.addByName')}</TabsTrigger>
               </TabsList>
-              <TabsContent value="name" className="flex gap-2">
-                <Input
-                  type="text"
-                  value={newPlayerName}
-                  onChange={(e) => setNewPlayerName(e.target.value)}
-                  placeholder={t('leagues.playerName')}
-                  onKeyPress={(e) => e.key === 'Enter' && onAddPlayer()}
-                />
-                <Button onClick={onAddPlayer} disabled={isAddingMember || !newPlayerName.trim()}>
-                  <Check />
-                  {t('common.add')}
-                </Button>
+              <TabsContent value="name" className="flex flex-col gap-2">
+                <div className="flex gap-2">
+                  <Input
+                    type="text"
+                    value={newPlayerName}
+                    onChange={(e) => setNewPlayerName(e.target.value)}
+                    placeholder={t('leagues.playerName')}
+                    onKeyPress={(e) => e.key === 'Enter' && onAddPlayer()}
+                  />
+                  <Button onClick={onAddPlayer} disabled={isAddingMember || !newPlayerName.trim()}>
+                    <Check />
+                    {t('common.add')}
+                  </Button>
+                </div>
+                <NoAccountNote />
               </TabsContent>
               <TabsContent value="users">
                 <UserSearchPicker onSelect={onAddUserFromSearch} />
@@ -208,6 +217,12 @@ export function PlayersTab({
             </Tabs>
           </CardContent>
         </Card>
+      )}
+
+      {isManager && noAccountCount > 0 && (
+        <p className="text-sm font-medium tabular-nums">
+          {t('common.noAccountCount', { count: noAccountCount, total: league.members.length })}
+        </p>
       )}
 
       {league.members && league.members.length > 0 ? (
@@ -226,6 +241,9 @@ export function PlayersTab({
                     <Badge variant="outline" title={t('common.registeredAccount')} aria-label={t('common.registeredAccount')}>
                       <BadgeCheck />
                     </Badge>
+                  )}
+                  {isManager && !member.player?.user_id && (
+                    <Badge variant="outline" className="font-normal text-muted-foreground">{t('common.noAccount')}</Badge>
                   )}
                   {member.role === 'manager' && <Badge variant="secondary">{t('leagues.manager')}</Badge>}
                 </div>

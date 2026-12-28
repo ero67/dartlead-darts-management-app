@@ -91,6 +91,8 @@ Cypress.Commands.add('createTournament', (tournamentName = 'Test Tournament') =>
  * @example cy.addPlayer('Player 1')
  */
 Cypress.Commands.add('addPlayer', (playerName) => {
+  // App users is the default tab; adding by name is the "no account" one.
+  cy.contains('[role="tab"]', /^(name, no account|meno bez účtu)$/i).click()
   cy.get('input[placeholder*="player name" i], input[placeholder*="enter player" i]').first().type(playerName)
   cy.contains('button', /add player/i).click()
   // Wait for player to be added
@@ -113,6 +115,8 @@ Cypress.Commands.add('addPlayers', (playerNames) => {
  */
 Cypress.Commands.add('startTournament', () => {
   cy.contains('button', /start tournament/i).click()
+  // Players added by name have no account, so the reminder comes first.
+  cy.get('[role="dialog"]').contains('button', /start anyway|spustiť aj tak/i).click()
   // The groups preview dialog asks for a second confirmation before starting.
   cy.get('[role="dialog"]').contains('button', /start tournament|spustiť turnaj/i).click()
   cy.get('[role="dialog"]').should('not.exist')
