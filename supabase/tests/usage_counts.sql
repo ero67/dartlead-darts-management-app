@@ -1,4 +1,4 @@
--- Self-check for 20261229120000_usage_counts.sql. One transaction, rolled back.
+-- Self-check for 20261229120000_usage_counts.sql and 20261229130000_usage_stats_practice_games.sql. One transaction, rolled back.
 -- Runs on staging through the Supabase MCP execute_sql. Expect the last row: ALL ASSERTS PASSED
 
 BEGIN;
@@ -208,7 +208,8 @@ INSERT INTO public.matches (tournament_id, status, completed_at) VALUES
   ('00000000-0000-0000-0000-0000000a5001', 'pending', now()),
   ('00000000-0000-0000-0000-0000000a5001', 'completed', now() - interval '8 days');
 INSERT INTO public.practice_sessions (user_id, client_id, game, finished_at) VALUES
-  ('00000000-0000-0000-0000-0000000a5b01', 'usage-test', 'x01', now());
+  ('00000000-0000-0000-0000-0000000a5b01', 'usage-test', 'x01', now()),
+  ('00000000-0000-0000-0000-0000000a5b01', 'usage-test-old', 'cricket', now() - interval '8 days');
 INSERT INTO public.assistant_usage (user_id, day, questions) VALUES
   ('00000000-0000-0000-0000-0000000a5b01', pg_temp.today(), 3);
 
@@ -220,6 +221,9 @@ DECLARE
   k text;
 BEGIN
   ASSERT (new ->> 'new_accounts')::int = (old ->> 'new_accounts')::int + 1, 'wrong new accounts';
+  ASSERT (new -> 'practice_games') - 'x01' = (old -> 'practice_games') - 'x01', 'a game outside the period was counted';
+  ASSERT (new -> 'practice_games' ->> 'x01')::int = COALESCE((old -> 'practice_games' ->> 'x01')::int, 0) + 1, 'wrong practice games';
+  ASSERT (SELECT sum(value::int) FROM jsonb_each_text(new -> 'practice_games')) = (new -> 'features' ->> 'practice')::int, 'the games must add up to the total';
   FOR k IN SELECT jsonb_object_keys(added) LOOP
     ASSERT (new -> 'features' ->> k)::int = (old -> 'features' ->> k)::int + (added ->> k)::int,
       format('%s: %s before, %s after', k, old -> 'features' ->> k, new -> 'features' ->> k);

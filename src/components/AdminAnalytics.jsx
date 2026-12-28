@@ -18,6 +18,13 @@ const FEATURES = [
   ['qr_open', 'QR code opened'],
   ['play_click', 'Google Play button']
 ];
+const PRACTICE_GAMES = [
+  ['x01', 'X01'],
+  ['oneTwentyOne', '121'],
+  ['checkout', 'Checkout trainer'],
+  ['aroundTheClock', 'Around the Clock'],
+  ['cricket', 'Cricket']
+];
 
 // Local midnight: 'YYYY-MM-DD' alone parses as UTC and can show the day before.
 const toDate = (day) => new Date(`${day}T00:00`);
@@ -90,6 +97,27 @@ function DevicesChart({ days }) {
   );
 }
 
+function CountsCard({ title, rows, counts, note }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ul className="flex flex-col divide-y text-sm">
+          {rows.map(([key, label]) => (
+            <li key={key} className="flex justify-between gap-3 py-2 first:pt-0 last:pb-0">
+              <span>{label}</span>
+              <span className="text-right font-medium tabular-nums">{counts[key] ?? 0}</span>
+            </li>
+          ))}
+        </ul>
+        {note && <p className="mt-3 text-xs text-muted-foreground">{note}</p>}
+      </CardContent>
+    </Card>
+  );
+}
+
 function AnalyticsNumbers({ stats }) {
   // The last day is the database's today, so the month names match what it counted.
   const today = toDate(stats.days[stats.days.length - 1].day);
@@ -123,22 +151,9 @@ function AnalyticsNumbers({ stats }) {
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Features</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="flex flex-col divide-y text-sm">
-              {FEATURES.map(([key, label]) => (
-                <li key={key} className="flex justify-between gap-3 py-2 first:pt-0 last:pb-0">
-                  <span>{label}</span>
-                  <span className="text-right font-medium tabular-nums">{stats.features[key]}</span>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+        <CountsCard title="Features" rows={FEATURES} counts={stats.features} />
+        <CountsCard title="Practice games" rows={PRACTICE_GAMES} counts={stats.practice_games} note="Finished games of signed-in players." />
 
         <Card>
           <CardHeader>
