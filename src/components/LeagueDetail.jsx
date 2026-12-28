@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Trophy, Users, Settings, TrendingUp, Pencil, Trash2, X, Check, BarChart3, LogIn } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Trophy, Users, Settings, TrendingUp, Pencil, Trash2, X, Check, BarChart3 } from 'lucide-react';
 import { useLeague } from '../contexts/LeagueContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -14,6 +14,7 @@ import { BoardMotif } from './shared/DartsAccents';
 import { EmptyState } from './shared/EmptyState';
 import { SubscriptionNotice } from './shared/SubscriptionNotice';
 import { useSubscriptionStatus } from '../hooks/useSubscriptionStatus';
+import { LeagueLoadState } from './league/LeagueLoadState';
 import { LeaderboardTab } from './league/LeaderboardTab';
 import { TournamentsTab } from './league/TournamentsTab';
 import { StatisticsTab } from './league/StatisticsTab';
@@ -24,7 +25,6 @@ import { getUserDisplayName } from '../utils/userDisplayName';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
@@ -54,7 +54,6 @@ const DEFAULT_TOURNAMENT_SETTINGS = {
 export function LeagueDetail({ leagueId, onBack, onCreateTournament, onSelectTournament }) {
   const { t } = useLanguage();
   const { user } = useAuth();
-  const navigate = useNavigate();
   const { isAdmin } = useAdmin();
   const { currentLeague, selectLeague, updateLeague, deleteLeague, addMembers, updateMemberStatus, removeMember, refreshLeaderboard, getUnlinkedTournaments, linkTournamentToLeague, unlinkTournamentFromLeague, registerForLeague, approveLeagueRegistration, rejectLeagueRegistration, withdrawLeagueRegistration } = useLeague();
   // Tab lives in the URL so coming back from a round lands on the same tab
@@ -242,38 +241,7 @@ export function LeagueDetail({ leagueId, onBack, onCreateTournament, onSelectTou
 
   // A previously opened league may still be cached while this one loads
   if (!currentLeague || currentLeague.id !== leagueId) {
-    if (loadError) {
-      return (
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 text-foreground md:p-8">
-          {/* Signed out, a members-only league looks the same as a missing one. */}
-          <EmptyState
-            icon={Trophy}
-            title={user ? t('leagues.notFound') : t('leagues.membersOnlyTitle')}
-            description={user ? undefined : t('leagues.membersOnlyText')}
-          >
-            {!user && (
-              <Button onClick={() => navigate('/login', { state: { from: `/league/${leagueId}` } })}>
-                <LogIn />
-                {t('auth.signIn')}
-              </Button>
-            )}
-            <Button variant={user ? 'default' : 'outline'} onClick={onBack}>
-              <ArrowLeft />
-              {t('leagues.backToLeagues')}
-            </Button>
-          </EmptyState>
-        </div>
-      );
-    }
-    return (
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 text-foreground md:p-8" aria-busy="true">
-        <Skeleton className="h-8 w-40" />
-        <Skeleton className="h-10 w-80 max-w-full" />
-        <p className="text-sm text-muted-foreground">{t('leagues.loading')}</p>
-        <Skeleton className="h-9 w-full max-w-xl" />
-        <Skeleton className="h-64 w-full rounded-xl" />
-      </div>
-    );
+    return <LeagueLoadState path={`/league/${leagueId}`} hasError={loadError} onBack={onBack} />;
   }
 
   // The league member linked to my account — the real "I'm in this league",

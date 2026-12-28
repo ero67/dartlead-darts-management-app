@@ -116,17 +116,26 @@ function StatBoard({ title, icon, rows, valueFn, detailFn, tone }) {
 
 export function StatisticsTab({ leagueStats, loadingStats, seasonSelect }) {
   const { t } = useLanguage();
-  const vsDetail = (r) => `${t('leagues.statVs')} ${r.opponent} · ${r.tournamentName}`;
-  const chart = leagueStats?.averageByRound;
-  const hasChart = chart && chart.rounds.length >= 2 && chart.series.length > 0;
-
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold tracking-tight">{t('leagues.leagueStatistics')}</h2>
         {seasonSelect}
       </div>
+      <LeagueStatsBoards leagueStats={leagueStats} loadingStats={loadingStats} />
+    </div>
+  );
+}
 
+// The chart and the top-10 boards, also on the page of a past season.
+export function LeagueStatsBoards({ leagueStats, loadingStats }) {
+  const { t } = useLanguage();
+  const vsDetail = (r) => `${t('leagues.statVs')} ${r.opponent} · ${r.tournamentName}`;
+  const chart = leagueStats?.averageByRound;
+  const hasChart = chart && chart.rounds.length >= 2 && chart.series.length > 0;
+
+  return (
+    <div className="flex flex-col gap-4">
       {loadingStats && (
         <div className="flex flex-col gap-3">
           <p className="text-sm text-muted-foreground">{t('leagues.loadingStatistics')}</p>

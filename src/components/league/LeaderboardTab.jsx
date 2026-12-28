@@ -156,7 +156,7 @@ export function LeaderboardTab({ league, isManager, isRecalculating, onRecalcula
         </EmptyState>
       )}
 
-      <PastSeasons league={league} isManager={isManager} onChanged={onSeasonChanged} />
+      <PastSeasons league={league} />
     </div>
   );
 }

@@ -8,6 +8,16 @@ export const releaseNotes = [
     everyone: [
       {
         en: {
+          title: 'Past seasons have their own page',
+          text: 'See the podium, how the points race went round by round, the final standings, statistics and every round in one place. On the league page, press View season next to a finished season.',
+        },
+        sk: {
+          title: 'Minulé sezóny majú vlastnú stránku',
+          text: 'Stupne víťazov, boj o body kolo po kole, konečné poradie, štatistiky aj všetky kolá na jednom mieste. Na stránke ligy stlačte pri skončenej sezóne Zobraziť sezónu.',
+        },
+      },
+      {
+        en: {
           title: 'Leader and next round without signing in',
           text: 'The leagues list shows who leads each league and when the next round is, even when you are not signed in.',
         },
