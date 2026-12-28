@@ -1,13 +1,13 @@
 import React from 'react';
-import { Trophy, Plus, Link, Unlink, Check, X, CopyPlus, Crown, Medal, Ellipsis } from 'lucide-react';
+import { Trophy, Plus, Link, Unlink, Check, X, CopyPlus, Ellipsis } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { StatusBadge } from '../shared/StatusBadge';
-import { FinalsNightBadge } from '../shared/FinalsNightBadge';
-import { isFinalsFormat } from '../../utils/leagueFinals';
+import { FinalKindIcon, FinalsNightBadge } from '../shared/FinalsNightBadge';
+import { FINAL_KINDS, isFinalsFormat } from '../../utils/leagueFinals';
 import { EmptyState } from '../shared/EmptyState';
 import { RoundSchedule } from '../shared/RoundSchedule';
 import { isTournamentRunning } from '../../utils/tournamentStatus';
@@ -58,12 +58,12 @@ export function TournamentsTab({
           {t('tournaments.nextRound')}
         </Button>
       )}
-      {onCreateTournament && isFinalsFormat(league) && ['main', 'b']
+      {onCreateTournament && isFinalsFormat(league) && Object.keys(FINAL_KINDS)
         .filter(kind => !currentFinals.has(kind))
         .map(kind => (
           <Button key={kind} variant="outline" onClick={() => onCreateTournament(league, null, { finals: kind })}>
-            {kind === 'main' ? <Crown className="text-amber-500" /> : <Medal />}
-            {t(kind === 'main' ? 'leagues.startFinalsNight' : 'leagues.startBFinal')}
+            <FinalKindIcon kind={kind} />
+            {t(FINAL_KINDS[kind].start)}
           </Button>
         ))}
       {onCreateTournament && (
@@ -79,10 +79,10 @@ export function TournamentsTab({
   const renderRounds = (groupRounds) => (
     <ol className="flex flex-col">
       {upcomingFirst(groupRounds).map((tournament, index) => {
-        // Normal rounds are numbered; a Finals shows F / B and its name instead.
+        // Normal rounds are numbered; a Finals shows its letter and name instead.
         const normalRounds = groupRounds.filter(r => !r.league_final);
         const roundNumber = tournament.league_final
-          ? (tournament.league_final === 'main' ? 'F' : 'B')
+          ? t(FINAL_KINDS[tournament.league_final].letter)
           : normalRounds.length - normalRounds.indexOf(tournament);
         const isUpcoming = upcomingIds.has(tournament.id);
         const isDone = tournament.status === 'completed';
@@ -114,7 +114,7 @@ export function TournamentsTab({
                 <div className="flex min-w-0 flex-[1_1_15rem] flex-col">
                   <span className="text-xs text-muted-foreground">
                     {tournament.league_final
-                      ? t(tournament.league_final === 'main' ? 'leagues.finalsNight' : 'leagues.bFinal')
+                      ? t(FINAL_KINDS[tournament.league_final].label)
                       : t('leagues.roundNumber', { number: roundNumber })}
                     {isUpcoming ? ` · ${t('schedule.upcoming')}` : !tournament.startsAt && ` · ${new Date(tournament.created_at).toLocaleDateString(language === 'sk' ? 'sk-SK' : 'en-GB')}`}
                   </span>
@@ -141,8 +141,9 @@ export function TournamentsTab({
                           onValueChange={(value) => onSetLeagueFinal(tournament, value === 'normal' ? null : value)}
                         >
                           <DropdownMenuRadioItem value="normal">{t('leagues.normalRound')}</DropdownMenuRadioItem>
-                          <DropdownMenuRadioItem value="main" disabled={currentFinals.has('main') && tournament.league_final !== 'main'}>{t('leagues.finalsNight')}</DropdownMenuRadioItem>
-                          <DropdownMenuRadioItem value="b" disabled={currentFinals.has('b') && tournament.league_final !== 'b'}>{t('leagues.bFinal')}</DropdownMenuRadioItem>
+                          {Object.entries(FINAL_KINDS).map(([kind, { label }]) => (
+                            <DropdownMenuRadioItem key={kind} value={kind} disabled={currentFinals.has(kind) && tournament.league_final !== kind}>{t(label)}</DropdownMenuRadioItem>
+                          ))}
                         </DropdownMenuRadioGroup>
                       </DropdownMenuContent>
                     </DropdownMenu>

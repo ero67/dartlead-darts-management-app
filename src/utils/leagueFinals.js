@@ -2,6 +2,23 @@
 // tournaments (main Finals and B Final); their results decide the podium,
 // never the points. See docs/superpowers/specs/2026-10-29-league-finals-night-design.md.
 
+// Closing tournaments a season can have, one of each: tournaments.league_final
+// -> translation keys. Only 'main' can ever count in the league table.
+export const FINAL_KINDS = {
+  main: {
+    label: 'leagues.finalsNight', letter: 'leagues.finalsNightLetter', start: 'leagues.startFinalsNight',
+    tournamentName: 'leagues.finalsNightName', tagline: 'leagues.finalsNightTagline', results: 'leagues.finalsChampionTitle'
+  },
+  b: {
+    label: 'leagues.bFinal', letter: 'leagues.bFinalLetter', start: 'leagues.startBFinal',
+    tournamentName: 'leagues.bFinalName', tagline: 'leagues.bFinalTagline', results: 'leagues.bFinalChampionTitle'
+  },
+  women: {
+    label: 'leagues.womensFinal', letter: 'leagues.womensFinalLetter', start: 'leagues.startWomensFinal',
+    tournamentName: 'leagues.womensFinalName', tagline: 'leagues.womensFinalTagline', results: 'leagues.womensFinalChampionTitle'
+  }
+};
+
 export const isFinalsFormat = (league) => league?.scoringRules?.format === 'finals';
 
 export function finalsQualifierCount(league) {

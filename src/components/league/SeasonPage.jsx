@@ -9,6 +9,7 @@ import { useLeague } from '../../contexts/LeagueContext';
 import { BoardMotif } from '../shared/DartsAccents';
 import { EmptyState } from '../shared/EmptyState';
 import { FinalsNightBadge } from '../shared/FinalsNightBadge';
+import { FINAL_KINDS } from '../../utils/leagueFinals';
 import { LeagueLogo } from '../shared/LeagueLogo';
 import { RankMedal } from '../shared/RankMedal';
 import { LeagueLoadState } from './LeagueLoadState';
@@ -259,6 +260,7 @@ function Podium({ season, membersById }) {
   const hasFinals = season.podium?.length > 0;
   const places = (hasFinals ? season.podium : season.standings || []).filter(row => row.rank <= 3);
   const bWinner = season.b_podium?.[0];
+  const wWinner = season.w_podium?.[0];
   if (!places.length) return null;
   return (
     <Card className="gap-0 py-0">
@@ -296,6 +298,13 @@ function Podium({ season, membersById }) {
           <Medal className="size-4" />
           {t('leagues.bFinalWinner')}:
           <PlayerLink player={{ id: bWinner.player_id, name: bWinner.name }} />
+        </p>
+      )}
+      {wWinner && (
+        <p className="flex items-center justify-center gap-1.5 border-t px-4 py-2.5 text-sm text-muted-foreground">
+          <Crown className="size-4 text-violet-500" />
+          {t('leagues.womensChampion')}:
+          <PlayerLink player={{ id: wWinner.player_id, name: wWinner.name }} />
         </p>
       )}
     </Card>
@@ -374,7 +383,7 @@ function SeasonRounds({ rounds, results }) {
             <li key={round.id}>
               <Link to={`/tournament/${round.id}`} className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                 <span className="w-7 shrink-0 text-center font-display text-xl font-semibold text-primary tabular-nums" aria-hidden="true">
-                  {round.number ?? (round.kind === 'main' ? 'F' : 'B')}
+                  {round.number ?? t(FINAL_KINDS[round.kind].letter)}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate font-medium">{round.name}</span>
