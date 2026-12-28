@@ -598,7 +598,7 @@ export function LeagueDetail({ leagueId, onBack, onCreateTournament, onSelectTou
     }
   };
 
-  // Mark a current-season round as Finals Night / B Final, or back as a normal round.
+  // Mark a current-season round as one of the FINAL_KINDS, or back as a normal round.
   const handleSetLeagueFinal = async (tournament, kind) => {
     if ((tournament.league_final || null) === kind) return;
     const leagueId = currentLeague.id;

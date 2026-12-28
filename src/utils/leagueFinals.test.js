@@ -1,8 +1,10 @@
 // Run with: node --test src/utils/leagueFinals.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import en from '../locales/en.json' with { type: 'json' };
+import sk from '../locales/sk.json' with { type: 'json' };
 import {
-  isFinalsFormat, finalsQualifierCount, pickFinalsPlayers, pickBFinalPlayers,
+  FINAL_KINDS, isFinalsFormat, finalsQualifierCount, pickFinalsPlayers, pickBFinalPlayers,
   firstRoundLosers, seedOrderFor, sortBySeedOrder, seasonChampion
 } from './leagueFinals.js';
 
@@ -10,6 +12,14 @@ const p = (id) => ({ id, name: id });
 const [A, B, C, D, E, F] = ['A', 'B', 'C', 'D', 'E', 'F'].map(p);
 const lb = [A, B, C, D, E].map((player) => ({ player }));
 const member = (player, isActive = true) => ({ player, isActive });
+
+test('every kind of closing tournament has its texts in both languages', () => {
+  for (const key of Object.values(FINAL_KINDS).flatMap(Object.values)) {
+    for (const locale of [en, sk]) {
+      assert.equal(typeof key.split('.').reduce((node, part) => node?.[part], locale), 'string', key);
+    }
+  }
+});
 
 test('format and qualifier count', () => {
   assert.equal(isFinalsFormat({ scoringRules: { format: 'finals' } }), true);

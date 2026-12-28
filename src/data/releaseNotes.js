@@ -50,6 +50,16 @@ export const releaseNotes = [
     managers: [
       {
         en: {
+          title: "Women's Final",
+          text: "Your season can now have its own Women's Final. It never adds points to the table, and the winner is shown on the league page and in past seasons. In a league decided by a Finals Night, press Start Women's Final in Tournaments, or change the round type of a tournament you already played.",
+        },
+        sk: {
+          title: 'Finále žien',
+          text: 'Sezóna môže mať aj samostatné Finále žien. Do tabuľky nikdy nepridáva body a víťazku vidno na stránke ligy aj v minulých sezónach. V lige, o ktorej rozhoduje Finálový večer, stlačte v Turnajoch Spustiť Finále žien, alebo zmeňte typ kola pri už odohranom turnaji.',
+        },
+      },
+      {
+        en: {
           title: 'The group draw at a glance',
           text: 'Before the start you see all groups side by side. Tap a player to move them to another group or swap them with someone. If the player list changes on another device in the meantime, your draw stays and you check it before the start.',
         },

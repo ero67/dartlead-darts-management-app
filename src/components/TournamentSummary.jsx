@@ -13,6 +13,7 @@ import { isCricketGame } from '../lib/cricket';
 import logo from '../assets/logo-128.webp';
 import { usePlayerStrengths } from '../hooks/usePlayerStrengths';
 import { biggestUpset, firstResultAt, formatChance } from '../utils/upsets';
+import { FINAL_KINDS } from '../utils/leagueFinals';
 
 // Visual order 2 | 1 | 3; DOM order stays 1, 2, 3 for screen readers.
 const PODIUM_STEP = {
@@ -491,7 +492,7 @@ export function TournamentSummary({ tournament }) {
               <span className="truncate text-xs font-medium uppercase tracking-wider text-muted-foreground">{tournament.name}</span>
               <h2 className="text-2xl font-semibold tracking-tight">
                 {podium.length > 0 && tournament.leagueFinal
-                  ? t(tournament.leagueFinal === 'main' ? 'leagues.finalsChampionTitle' : 'leagues.bFinalChampionTitle')
+                  ? t(FINAL_KINDS[tournament.leagueFinal].results)
                   : podium.length > 0
                   ? (t('summary.finalStandings') || 'Final Standings')
                   : tournament.status === 'completed'

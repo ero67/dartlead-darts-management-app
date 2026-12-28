@@ -162,13 +162,14 @@ export function LeaderboardTab({ league, isManager, isRecalculating, onRecalcula
 }
 
 // This season's completed Finals decide the champion (places 1-4; a shared
-// 3rd without a bronze match) and the B Final its own winner. Shown whatever
+// 3rd without a bronze match), the B Final and the Women's Final their own winner. Shown whatever
 // the format setting says: it follows the flagged tournaments.
 function FinalsChampionCard({ results }) {
   const { t } = useLanguage();
   const main = results?.main || [];
   const bWinner = results?.b?.find(r => r.placement === 1);
-  if (!main.length && !bWinner) return null;
+  const wWinner = results?.women?.find(r => r.placement === 1);
+  if (!main.length && !bWinner && !wWinner) return null;
   const champion = main.find(r => r.placement === 1);
   return (
     <Card className="gap-3 border-amber-500/40 bg-amber-500/5 px-5 py-4">
@@ -196,6 +197,13 @@ function FinalsChampionCard({ results }) {
           <Medal className="size-4" />
           {t('leagues.bFinalWinner')}:
           <PlayerLink player={bWinner.player} />
+        </p>
+      )}
+      {wWinner && (
+        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <Crown className="size-4 text-violet-500" />
+          {t('leagues.womensChampion')}:
+          <PlayerLink player={wWinner.player} />
         </p>
       )}
     </Card>

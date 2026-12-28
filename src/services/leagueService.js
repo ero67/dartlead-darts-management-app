@@ -162,7 +162,7 @@ export const leagueService = {
       // Ended seasons with their frozen final tables, newest first
       const { data: seasons, error: seasonsError } = await supabase
         .from('league_seasons')
-        .select('id, name, started_at, ended_at, standings, podium, b_podium')
+        .select('id, name, started_at, ended_at, standings, podium, b_podium, w_podium')
         .eq('league_id', leagueId)
         .order('ended_at', { ascending: false });
 
@@ -173,9 +173,9 @@ export const leagueService = {
       // Get leaderboard
       const leaderboard = await this.getLeaderboard(leagueId);
 
-      // Placements of this season's completed Finals (main / B); they decide the podium.
+      // Placements of this season's completed Finals (main / B / women); they decide the podium.
       const doneFinals = (tournaments || []).filter(tour => tour.league_final && !tour.season_id && tour.status === 'completed');
-      const finalsResults = { main: [], b: [] };
+      const finalsResults = { main: [], b: [], women: [] };
       if (doneFinals.length > 0) {
         const { data: finalRows, error: finalsError } = await supabase
           .from('league_tournament_results')
@@ -1032,8 +1032,8 @@ export const leagueService = {
     if (!data?.success) throw new Error(`refresh_league_leaderboard failed: ${data?.error || 'unknown'}`);
   },
 
-  // Mark a current-season round as the Finals Night ('main'), B Final ('b') or a
-  // normal round (null). Throws with .code = the RPC's error (e.g. 'already_exists').
+  // Mark a current-season round as the Finals Night ('main'), B Final ('b'), Women's
+  // Final ('women') or a normal round (null). Throws with .code = the RPC's error (e.g. 'already_exists').
   async setLeagueFinal(tournamentId, kind) {
     const { data, error } = await supabase.rpc('set_league_final', { t_id: tournamentId, kind });
     if (error) throw error;

@@ -24,7 +24,7 @@ import { tournamentService } from '../services/tournamentService';
 import { buildClonePrefill } from '../utils/cloneTournament';
 import { mergeBracketRounds } from '../utils/bracketView';
 import { currentSeasonName } from '../utils/leagueSeason';
-import { finalsQualifierCount, firstRoundLosers, pickBFinalPlayers, pickFinalsPlayers, seedOrderFor } from '../utils/leagueFinals';
+import { FINAL_KINDS, finalsQualifierCount, firstRoundLosers, pickBFinalPlayers, pickFinalsPlayers, seedOrderFor } from '../utils/leagueFinals';
 import { FinalsNightBadge } from './shared/FinalsNightBadge';
 
 const LEGS_OPTIONS = [1, 2, 3, 4, 5, 7, 9];
@@ -66,9 +66,9 @@ export function TournamentCreation({ onTournamentCreated, onBack }) {
   // ?from=<id>: "Duplicate" / "Create next round" — prefill from that tournament.
   // Kept in the URL (like leagueId) so a refresh reloads the copy.
   const fromId = searchParams.get('from');
-  // ?finals=main|b: the league's closing Finals Night or B Final.
+  // ?finals=main|b|women: the league's closing Finals Night, B Final or Women's Final.
   const finalsParam = searchParams.get('finals');
-  const finalsKind = leagueId && !fromId && (finalsParam === 'main' || finalsParam === 'b') ? finalsParam : null;
+  const finalsKind = leagueId && !fromId && Object.hasOwn(FINAL_KINDS, finalsParam) ? finalsParam : null;
 
   // Seed from league defaults only when creating FOR that league — currentLeague
   // otherwise still holds whatever league was viewed last. A copy brings its own.
@@ -181,16 +181,17 @@ export function TournamentCreation({ onTournamentCreated, onBack }) {
     }
   }, [currentLeague, leagueId, fromId, applySettings, finalsKind]);
 
-  // ?finals=main|b: prefill who plays, once per page, from the league table
+  // ?finals=main|b|women: prefill who plays, once per page, from the league table
   // (and for the B Final, the main Finals' entrants and first-round losers).
+  // The Women's Final starts with nobody picked: players have no gender on record.
   const finalsPrefilled = React.useRef(false);
   useEffect(() => {
     if (!finalsKind || finalsPrefilled.current || currentLeague?.id !== leagueId) return;
     finalsPrefilled.current = true;
     const count = finalsQualifierCount(currentLeague);
-    const nameKey = finalsKind === 'main' ? 'leagues.finalsNightName' : 'leagues.bFinalName';
     setTournamentType('playoff_only');
-    setTournamentName(t(nameKey, { season: currentSeasonName(currentLeague, t) }));
+    setTournamentName(t(FINAL_KINDS[finalsKind].tournamentName, { season: currentSeasonName(currentLeague, t) }));
+    if (finalsKind === 'women') return;
     if (finalsKind === 'main') {
       const players = pickFinalsPlayers(currentLeague.leaderboard, currentLeague.members, count);
       setSelectedPlayers(players);
