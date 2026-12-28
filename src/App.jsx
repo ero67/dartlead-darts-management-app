@@ -49,6 +49,7 @@ import { useChristmasSnow, useChristmasTheme } from './hooks/useChristmasTheme';
 const TournamentCreation = lazy(() => import('./components/TournamentCreation').then(m => ({ default: m.TournamentCreation })));
 const TournamentManagement = lazy(() => import('./components/TournamentManagement').then(m => ({ default: m.TournamentManagement })));
 const LeagueDetail = lazy(() => import('./components/LeagueDetail').then(m => ({ default: m.LeagueDetail })));
+const SeasonPage = lazy(() => import('./components/league/SeasonPage').then(m => ({ default: m.SeasonPage })));
 const LeagueCreation = lazy(() => import('./components/LeagueCreation').then(m => ({ default: m.LeagueCreation })));
 const AdminPanel = lazy(() => import('./components/AdminPanel').then(m => ({ default: m.AdminPanel })));
 const ManagerPanel = lazy(() => import('./components/ManagerPanel').then(m => ({ default: m.ManagerPanel })));
@@ -250,6 +251,16 @@ function LeagueDetailRoute({ onBack, onCreateTournament, onSelectTournament }) {
         onCreateTournament={onCreateTournament}
         onSelectTournament={onSelectTournament}
       />
+    </PullToRefresh>
+  );
+}
+
+function SeasonRoute() {
+  const { id, seasonId } = useParams();
+  const { selectLeague } = useLeague();
+  return (
+    <PullToRefresh onRefresh={() => selectLeague(id).catch(() => {})}>
+      <SeasonPage leagueId={id} seasonId={seasonId} />
     </PullToRefresh>
   );
 }
@@ -661,6 +672,7 @@ function AppContent() {
               onSelectTournament={handleSelectTournament}
             />
           } />
+          <Route path="/league/:id/season/:seasonId" element={<SeasonRoute />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>

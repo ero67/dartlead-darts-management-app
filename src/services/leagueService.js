@@ -568,6 +568,28 @@ export const leagueService = {
     return records;
   },
 
+  // Points and placements of every player in the given rounds, and how many
+  // matches were played in them (past season page).
+  async getSeasonResults(tournamentIds) {
+    if (!tournamentIds.length) return { results: [], matchCount: 0 };
+    const [results, { count, error }] = await Promise.all([
+      fetchAllRows(() => supabase
+        .from('league_tournament_results')
+        .select('tournament_id, player_id, placement, points_awarded, player:players(id, name)')
+        .in('tournament_id', tournamentIds)
+        .order('id')),
+      supabase
+        .from('matches')
+        .select('id', { count: 'exact', head: true })
+        .in('tournament_id', tournamentIds)
+        .eq('status', 'completed')
+        .not('player1_id', 'is', null)
+        .not('player2_id', 'is', null)
+    ]);
+    if (error) throw error;
+    return { results, matchCount: count || 0 };
+  },
+
   // Calculate placements from tournament data and award points
   async calculateTournamentPlacements(leagueId, tournamentId, tournamentData) {
     try {
@@ -1287,7 +1309,7 @@ export const leagueService = {
 
   // ── League-wide statistics (top 10 lists) ──────────────────────────
   // Aggregates stats across all completed matches of all tournaments in
-  // the league.  Returns { most180s, bestCheckouts, bestMatchAverages, fewestDartsLegs }.
+  // the league.  Returns { most180s, bestCheckouts, bestMatchAverages, fewestDartsLegs, total180s, averageByRound }.
   async getLeagueStatistics(leagueId, season = 'current') {
     try {
       // 1. Get all completed tournaments in the league (of the chosen season)
@@ -1300,7 +1322,7 @@ export const leagueService = {
         .order('created_at', { ascending: true }), season);
 
       if (error) throw error;
-      const empty = { most180s: [], bestCheckouts: [], bestMatchAverages: [], fewestDartsLegs: [], averageByRound: { rounds: [], series: [] } };
+      const empty = { most180s: [], bestCheckouts: [], bestMatchAverages: [], fewestDartsLegs: [], total180s: 0, averageByRound: { rounds: [], series: [] } };
       // Every board here is an X01 number, so Cricket tournaments stay out (also of the chart rounds)
       const tournaments = (allTournaments || []).filter(t => !isCricketGame(t.game_type));
       if (!tournaments.length) return empty;
@@ -1457,6 +1479,7 @@ export const leagueService = {
         bestCheckouts: toSortedArray(playerCheckouts, e => e.highest),
         bestMatchAverages: toSortedArray(playerMatchAvg, e => e.average),
         fewestDartsLegs: toSortedArray(playerBestLeg, e => e.darts, true),
+        total180s: Array.from(player180s.values()).reduce((sum, e) => sum + e.count, 0),
         averageByRound: { rounds: tournaments.map(t => ({ id: t.id, name: t.name })), series, minRounds },
       };
     } catch (error) {
