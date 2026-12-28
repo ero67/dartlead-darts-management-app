@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Play } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
 import { QrCode } from '../shared/QrCode';
 import { getPublicAppUrl } from '../../utils/publicUrl';
 
@@ -11,6 +13,7 @@ import { getPublicAppUrl } from '../../utils/publicUrl';
 // their results linked to an account.
 export function AccountReminderDialog({ open, tournament, players, total, onBack, onStartAnyway }) {
   const { t } = useLanguage();
+  const [isHiddenNextTime, setIsHiddenNextTime] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onBack()}>
@@ -34,13 +37,23 @@ export function AccountReminderDialog({ open, tournament, players, total, onBack
           className="mx-auto w-full max-w-60 rounded-lg"
         />
         {/* Pinned: with many names on a phone the way forward must not scroll out of sight. */}
-        <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 bg-background px-6 pt-3 pb-6">
-          <Button variant="outline" onClick={onBack}>{t('common.back')}</Button>
-          <Button onClick={onStartAnyway}>
-            <Play />
-            {t('registration.continueAnyway')}
-          </Button>
-        </DialogFooter>
+        <div className="sticky -bottom-6 -mx-6 -mb-6 flex flex-col gap-4 bg-background px-6 pt-3 pb-6">
+          <Label htmlFor="account-reminder-hide" className="font-normal">
+            <Checkbox
+              id="account-reminder-hide"
+              checked={isHiddenNextTime}
+              onCheckedChange={(checked) => setIsHiddenNextTime(checked === true)}
+            />
+            {t('registration.dontShowAgain')}
+          </Label>
+          <DialogFooter>
+            <Button variant="outline" onClick={onBack}>{t('common.back')}</Button>
+            <Button onClick={() => onStartAnyway(isHiddenNextTime)}>
+              <Play />
+              {t('registration.continueAnyway')}
+            </Button>
+          </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   );

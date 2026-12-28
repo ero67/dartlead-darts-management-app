@@ -384,6 +384,7 @@
     "continueText": "You can start without accounts, everyone will play as usual.",
     "accountReminderText": "Or let them create an account now: scan the code and sign up under the same name as in this list. Once you approve them, their results are linked. Nobody can sign up after the start.",
     "continueAnyway": "Continue anyway",
+    "dontShowAgain": "Don't show this again",
     "errorNameTaken": "Another account already uses this player name. Ask a manager to add you manually.",
     "errorRegistrationClosed": "This tournament is no longer accepting registrations.",
     "errorWithdrawNotAllowed": "This registration can no longer be withdrawn.",

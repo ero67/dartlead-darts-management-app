@@ -419,12 +419,18 @@ export function TournamentRegistration({ tournament, onBack, onDeleteTournament 
     });
   };
 
+  // "Don't show again" is remembered per user on this device.
+  const reminderHiddenKey = `account-reminder-hidden:${user?.id}`;
+  const isReminderHidden = () => {
+    try { return localStorage.getItem(reminderHiddenKey) === '1'; } catch { return false; }
+  };
+
   const handleStartTournament = () => {
     if (players.length < 2) {
       toast.error(t('registration.needsAtLeast2Players'));
       return;
     }
-    if (playersWithoutAccount.length > 0 && accountReminder !== 'dismissed') {
+    if (playersWithoutAccount.length > 0 && accountReminder !== 'dismissed' && !isReminderHidden()) {
       setAccountReminder('open');
       return;
     }
@@ -757,7 +763,10 @@ export function TournamentRegistration({ tournament, onBack, onDeleteTournament 
           // Players may have signed up while the code was on screen.
           refreshRegistrations();
         }}
-        onStartAnyway={() => {
+        onStartAnyway={(isHiddenNextTime) => {
+          if (isHiddenNextTime) {
+            try { localStorage.setItem(reminderHiddenKey, '1'); } catch { /* private mode: it just asks again */ }
+          }
           setAccountReminder('dismissed');
           beginStart();
         }}

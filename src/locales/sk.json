@@ -385,6 +385,7 @@
     "continueText": "Turnaj môžete spustiť aj bez účtov, všetci budú hrať normálne.",
     "accountReminderText": "Alebo si hráči môžu účet vytvoriť teraz: naskenujú kód a zaregistrujú sa pod rovnakým menom, aké majú v zozname. Keď ich schválite, výsledky sa im prepoja. Po spustení turnaja sa už registrovať nedá.",
     "continueAnyway": "Pokračovať aj tak",
+    "dontShowAgain": "Nabudúce už nezobrazovať",
     "errorNameTaken": "Toto meno hráča už používa iný účet. Požiadajte manažéra, aby vás pridal manuálne.",
     "errorRegistrationClosed": "Tento turnaj už neprijíma registrácie.",
     "errorWithdrawNotAllowed": "Túto registráciu už nie je možné zrušiť.",
