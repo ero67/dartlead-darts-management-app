@@ -41,6 +41,12 @@ Every pull request runs lint, `npm test`, the build and the assistant tests on G
 Crashes on people's devices are reported to `crash_reports` (`src/services/crashReportService.js`)
 and shown to admins in the admin panel, tab Crashes. Nothing is sent from the dev server.
 
+Anonymous daily usage totals go to `usage_counts` (`src/services/usageService.js`): devices
+through `usageService.listen()`, features through `usageService.track(event)`. Admins see
+them in the admin panel, tab Analytics, and nothing is sent from the dev server. A new event
+goes in `track_usage` (or it is silently ignored) and the feature list in `get_usage_stats`,
+both by a new migration, and in `FEATURES` in `src/components/AdminAnalytics.jsx`.
+
 **Every pull request adds a release note.** Before opening a PR, add what changed for
 users to `src/data/releaseNotes.js` (Slovak and English, under `everyone` or
 `managers`) and commit it in the same PR. Users see it once in the "What's new" popup

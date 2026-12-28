@@ -26,6 +26,16 @@ export const releaseNotes = [
           text: 'Hrali ste zatiaľ bez účtu? Vytvorte si ho s rovnakým menom a zaregistrujte sa. Po schválení organizátorom sa vám prepoja aj doterajšie výsledky.',
         },
       },
+      {
+        en: {
+          title: 'Anonymous usage counts',
+          text: 'We now count how many devices open DartLead and how often some features are used. Only daily totals, nothing about you. Details are in the privacy policy.',
+        },
+        sk: {
+          title: 'Anonymné počítadlo používania',
+          text: 'Odteraz počítame, koľko zariadení otvorí DartLead a ako často sa používajú niektoré funkcie. Iba denné súčty, nič o vás. Podrobnosti sú v zásadách ochrany osobných údajov.',
+        },
+      },
     ],
     managers: [
       {
