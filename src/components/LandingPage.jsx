@@ -18,9 +18,17 @@ import { BOT_LEVELS } from '../lib/botPlayer';
 import { PRACTICE_GAMES } from '../lib/practiceGames';
 import { tournamentService } from '../services/tournamentService';
 import { ASSISTANT_URL, assistantService } from '../services/assistantService';
+import { usageService } from '../services/usageService';
 
 const CONTACT_EMAIL = 'info@dartlead.app';
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.dartlead.app';
+// A new tab: leaving the page in the same one can cancel the count.
+const PLAY_LINK_PROPS = {
+  href: PLAY_STORE_URL,
+  target: '_blank',
+  rel: 'noopener noreferrer',
+  onClick: () => usageService.track('play_click')
+};
 // Set per environment once the demo league is seeded (docs/DEMO_LEAGUE.md);
 // without it the demo button and section are hidden.
 const DEMO_TOURNAMENT_ID = import.meta.env.VITE_DEMO_TOURNAMENT_ID;
@@ -190,7 +198,7 @@ export function LandingPage() {
             {!Capacitor.isNativePlatform() && (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
                 <Button variant="outline" asChild>
-                  <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">
+                  <a {...PLAY_LINK_PROPS}>
                     <PlayMark />
                     {t('landing.playStore')}
                   </a>
@@ -471,7 +479,7 @@ export function LandingPage() {
                 <AccordionContent className="flex flex-col gap-2 text-muted-foreground">
                   <p>{t(`landing.faq.${key}A`)}</p>
                   {key === 'devices' && (
-                    <a href={PLAY_STORE_URL} className="inline-flex w-fit items-center gap-1.5 font-medium text-primary underline underline-offset-4">
+                    <a {...PLAY_LINK_PROPS} className="inline-flex w-fit items-center gap-1.5 font-medium text-primary underline underline-offset-4">
                       <Download className="size-4" />
                       {t('landing.faq.devicesLink')}
                     </a>
@@ -511,7 +519,7 @@ export function LandingPage() {
             © {new Date().getFullYear()} DartLead
           </span>
           <span className="flex flex-wrap items-center gap-4">
-            <a href={PLAY_STORE_URL} className="underline-offset-4 hover:underline">{t('landing.proof.android')}</a>
+            <a {...PLAY_LINK_PROPS} className="underline-offset-4 hover:underline">{t('landing.proof.android')}</a>
             <Button variant="link" className="h-auto p-0 text-muted-foreground" onClick={() => navigate('/privacy')}>
               {t('navigation.privacy')}
             </Button>

@@ -11,9 +11,12 @@ import '@fontsource/barlow-condensed/latin-ext-600.css'
 import './tailwind.css'
 import App from './App.jsx'
 import { crashReportService } from './services/crashReportService.js'
+import { usageService } from './services/usageService.js'
 import { initTestAPI } from './utils/testAPI.js'
 
 crashReportService.listen()
+// Before rendering: that creates darts-device-id, which would make a new device look old.
+usageService.listen()
 
 // Initialize test API for Cypress (development only)
 initTestAPI()

@@ -35,6 +35,7 @@ import { x01Leaderboards } from '../utils/tournamentStats';
 import { PartnerStrip } from './shared/PartnerStrip';
 import { QrCode } from './shared/QrCode';
 import { getPublicAppUrl } from '../utils/publicUrl';
+import { usageService } from '../services/usageService';
 
 // TV / wall display for a tournament: no login, no navigation, read from
 // across the room. The screen follows the stage of the night (utils/tvStage):
@@ -149,6 +150,8 @@ export function TvDisplay() {
   const bracketBoxRef = useRef(null);
   const liveIdsRef = useRef(new Set());
   const loadSeqRef = useRef(0);
+
+  useEffect(() => { usageService.track('tv_open'); }, [id]);
 
   const load = useCallback(async () => {
     // Realtime, polling and reconnects can overlap: only the newest load may land.

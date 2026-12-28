@@ -16,6 +16,16 @@ export const releaseNotes = [
           text: 'Zoznam líg ukazuje, kto ligu vedie a kedy je ďalšie kolo, aj keď nie ste prihlásení.',
         },
       },
+      {
+        en: {
+          title: 'Anonymous usage counts',
+          text: 'We now count how many devices open DartLead and how often some features are used. Only daily totals, nothing about you. Details are in the privacy policy.',
+        },
+        sk: {
+          title: 'Anonymné počítadlo používania',
+          text: 'Odteraz počítame, koľko zariadení otvorí DartLead a ako často sa používajú niektoré funkcie. Iba denné súčty, nič o vás. Podrobnosti sú v zásadách ochrany osobných údajov.',
+        },
+      },
     ],
     managers: [
       {

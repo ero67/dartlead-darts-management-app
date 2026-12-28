@@ -8,6 +8,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { deliverFile, exportFileName } from '../../lib/exportShare';
 import { qrPosterBlob } from '../../lib/qrCode';
 import { getPublicAppUrl } from '../../utils/publicUrl';
+import { usageService } from '../../services/usageService';
 
 // Shows the tournament's QR code: hold up the phone, or save it to print.
 export function TournamentQrButton({ tournament, ...buttonProps }) {
@@ -15,6 +16,11 @@ export function TournamentQrButton({ tournament, ...buttonProps }) {
   const [isOpen, setIsOpen] = useState(false);
   const link = `${getPublicAppUrl()}/tournament/${tournament.id}`;
   const caption = t(tournament.status === 'open_for_registration' ? 'qr.scanToRegister' : 'qr.scanToFollow');
+
+  const handleOpen = () => {
+    setIsOpen(true);
+    usageService.track('qr_open');
+  };
 
   const handleSave = async () => {
     try {
@@ -28,7 +34,7 @@ export function TournamentQrButton({ tournament, ...buttonProps }) {
 
   return (
     <>
-      <Button variant="outline" onClick={() => setIsOpen(true)} {...buttonProps}>
+      <Button variant="outline" onClick={handleOpen} {...buttonProps}>
         <QrIcon />
         {t('qr.button')}
       </Button>
