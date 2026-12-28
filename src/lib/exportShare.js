@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { Share } from '@capacitor/share';
 import { Filesystem, Directory } from '@capacitor/filesystem';
+import { usageService } from '../services/usageService';
 
 // Getting a file out of the app — a PNG (see tournamentImage.js) or a CSV.
 //
@@ -23,7 +24,13 @@ const blobToBase64 = (blob) => new Promise((resolve, reject) => {
 
 // Returns 'shared' | 'downloaded'. Throws if nothing worked (a cancelled
 // share sheet is treated as success — the user chose to stop).
-export async function deliverFile({ blob, filename, title, text }) {
+export async function deliverFile(file) {
+  const how = await handOver(file);
+  usageService.track('export');
+  return how;
+}
+
+async function handOver({ blob, filename, title, text }) {
   if (Capacitor.isNativePlatform()) {
     const data = await blobToBase64(blob);
     const { uri } = await Filesystem.writeFile({ path: filename, data, directory: Directory.Cache });

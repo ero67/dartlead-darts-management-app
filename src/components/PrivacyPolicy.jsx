@@ -37,8 +37,8 @@ function PolicyEn({ supportEmail }) {
           <Item label="Player data">the player name shown in tournaments, and the link between that player and your account.</Item>
           <Item label="Tournament data">tournaments, groups, players, matches, scores, and statistics you create or manage.</Item>
           <Item label="Device data">a random device identifier and the optional device name / board number you enter, used to show which board a match is running on; IP address as processed by hosting and database providers. The Android app additionally stores your preferences (theme, language, vibration strength) on the device only.</Item>
-          <Item label="Usage data">app interaction events, error logs, and performance metrics to keep the service reliable.</Item>
-          <Item label="Cookies/local storage">used for authentication sessions, language/theme preferences, and in-progress match state.</Item>
+          <Item label="Usage data">anonymous daily totals: how many devices open DartLead, and how many of them for the first time, on the web or in the Android app and in which version, and how often some features are used (TV screen, exports, QR codes, the Google Play link). The totals contain nothing that identifies you or your device. On the web, Vercel Web Analytics also records page views, without cookies: the page address, the page you came from, your approximate location (country, region, city), and your device type, operating system and browser. Also error logs and performance metrics to keep the service reliable.</Item>
+          <Item label="Cookies/local storage">used for authentication sessions, language/theme preferences, and in-progress match state. We also store the date this device was last counted in the daily totals; that date is not sent to us.</Item>
           <Item label="AI assistant">if you use the assistant chat: your questions, its answers and the steps it took (which statistics it looked up), and how many questions you asked each day, to apply the daily limit. A conversation is kept for 30 days after its last question so follow-up questions work, then deleted.</Item>
         </List>
       </Section>
@@ -48,6 +48,7 @@ function PolicyEn({ supportEmail }) {
           <Item>To store and display tournament schedules, results, and live scoring.</Item>
           <Item>To sync live matches across devices and prevent conflicts.</Item>
           <Item>To improve reliability, debug issues, and prevent abuse.</Item>
+          <Item>To see how much DartLead and its features are used.</Item>
           <Item>To comply with legal obligations and protect the service and its users.</Item>
         </List>
       </Section>
@@ -102,8 +103,8 @@ function PolicySk({ supportEmail }) {
           <Item label="Údaje o hráčovi">meno hráča zobrazené v turnajoch a prepojenie tohto hráča s vaším účtom.</Item>
           <Item label="Údaje o turnajoch">turnaje, skupiny, hráči, zápasy, skóre a štatistiky, ktoré vytvoríte alebo spravujete.</Item>
           <Item label="Údaje o zariadení">náhodný identifikátor zariadenia a voliteľný názov zariadenia alebo číslo terča, ktoré zadáte, aby bolo vidieť, na ktorom terči zápas beží; IP adresa v rozsahu, v akom ju spracúvajú poskytovatelia hostingu a databázy. Aplikácia pre Android navyše ukladá vaše nastavenia (téma, jazyk, sila vibrácií) iba vo vašom zariadení.</Item>
-          <Item label="Údaje o používaní">udalosti pri používaní aplikácie, záznamy o chybách a údaje o výkone, aby služba fungovala spoľahlivo.</Item>
-          <Item label="Cookies a lokálne úložisko">slúžia na prihlásenie, nastavenie jazyka a témy a na uloženie rozohraného zápasu.</Item>
+          <Item label="Údaje o používaní">anonymné denné súčty: koľko zariadení otvorí DartLead a koľko z nich prvýkrát, na webe alebo v aplikácii pre Android a v akej verzii, a ako často sa používajú niektoré funkcie (TV obrazovka, exporty, QR kódy, odkaz na Google Play). Súčty neobsahujú nič, čo by identifikovalo vás alebo vaše zariadenie. Na webe navyše služba Vercel Web Analytics zaznamenáva zobrazenia stránok, bez použitia cookies: adresu stránky, stránku, z ktorej ste prišli, približnú polohu (krajina, región, mesto), typ zariadenia, operačný systém a prehliadač. Ďalej záznamy o chybách a údaje o výkone, aby služba fungovala spoľahlivo.</Item>
+          <Item label="Cookies a lokálne úložisko">slúžia na prihlásenie, nastavenie jazyka a témy a na uloženie rozohraného zápasu. Ukladáme aj dátum, kedy bolo toto zariadenie naposledy započítané do denných súčtov; tento dátum sa nám neposiela.</Item>
           <Item label="AI asistent">ak používate chat s asistentom: vaše otázky, jeho odpovede a kroky, ktoré urobil (aké štatistiky vyhľadal), a počet vašich otázok za deň, aby sme mohli uplatniť denný limit. Konverzáciu uchovávame 30 dní od poslednej otázky, aby fungovali doplňujúce otázky, potom ju vymažeme.</Item>
         </List>
       </Section>
@@ -113,6 +114,7 @@ function PolicySk({ supportEmail }) {
           <Item>Na ukladanie a zobrazovanie rozpisov, výsledkov a živého skórovania.</Item>
           <Item>Na synchronizáciu živých zápasov medzi zariadeniami a predchádzanie konfliktom.</Item>
           <Item>Na zlepšovanie spoľahlivosti, hľadanie chýb a predchádzanie zneužitiu.</Item>
+          <Item>Na zistenie, ako veľmi sa DartLead a jeho funkcie používajú.</Item>
           <Item>Na plnenie zákonných povinností a ochranu služby a jej používateľov.</Item>
         </List>
       </Section>
@@ -163,7 +165,7 @@ export function PrivacyPolicy() {
     <div className="mx-auto flex max-w-3xl flex-col gap-8 p-4 text-foreground md:p-8">
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-semibold tracking-tight">{isSk ? 'Zásady ochrany osobných údajov' : 'Privacy Policy'}</h1>
-        <p className="text-sm text-muted-foreground">{isSk ? 'Posledná aktualizácia: 29. októbra 2026' : 'Last updated: October 29, 2026'}</p>
+        <p className="text-sm text-muted-foreground">{isSk ? 'Posledná aktualizácia: 28. decembra 2026' : 'Last updated: December 28, 2026'}</p>
       </div>
       {isSk ? <PolicySk supportEmail={supportEmail} /> : <PolicyEn supportEmail={supportEmail} />}
     </div>

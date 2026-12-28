@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Briefcase, Crown, UserPlus, Mail, Check, X, AlertCircle, Loader, Users, Settings, Search, Trophy, Save, GitMerge, ArrowRight, Link as LinkIcon, Unlink, MessageCircle, Store, TreePine, Bug } from 'lucide-react';
+import { Briefcase, Crown, UserPlus, Mail, Check, X, AlertCircle, Loader, Users, Settings, Search, Trophy, Save, GitMerge, ArrowRight, Link as LinkIcon, Unlink, MessageCircle, Store, TreePine, Bug, ChartColumn } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { tournamentService } from '../services/tournamentService';
 import { leagueService } from '../services/leagueService';
 import { UserSearchPicker } from './UserSearchPicker';
 import { ManagerBilling } from './ManagerBilling';
 import { AdminOverview } from './AdminOverview';
+import { AdminAnalytics } from './AdminAnalytics';
 import { ManagerLeagues } from './ManagerLeagues';
 import { MatchStatsCleanup } from './MatchStatsCleanup';
 import { AssistantSettings } from './assistant/AssistantSettings';
@@ -57,6 +58,7 @@ const formatDate = (value) => (value ? new Date(value).toLocaleDateString() : nu
 
 const ADMIN_TABS = [
   { key: 'overview', label: 'Overview', icon: Trophy },
+  { key: 'analytics', label: 'Analytics', icon: ChartColumn },
   { key: 'users', label: 'Users & roles', icon: Users },
   { key: 'managers', label: 'Managers', icon: Briefcase },
   { key: 'billing', label: 'Billing', icon: Crown },
@@ -794,7 +796,8 @@ export function AdminPanel() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="gap-6">
-        <TabsList>
+        {/* Ten tabs are wider than the page, and the list hides its scrollbar: wrap at every width. */}
+        <TabsList className="h-auto! flex-wrap [&>*]:h-8">
           {ADMIN_TABS.map((tab) => (
             <TabsTrigger key={tab.key} value={tab.key}>
               <tab.icon />
@@ -805,6 +808,10 @@ export function AdminPanel() {
 
         <TabsContent value="overview">
           <AdminOverview onOpenBilling={() => setActiveTab('billing')} />
+        </TabsContent>
+
+        <TabsContent value="analytics">
+          <AdminAnalytics />
         </TabsContent>
 
         <TabsContent value="users" className="flex flex-col gap-6">
