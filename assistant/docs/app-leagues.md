@@ -236,9 +236,25 @@ it first) or when no round of the season is finished yet.
 ## Past seasons
 
 Ended seasons are listed under **Past seasons** on the **Leaderboard** tab,
-each with its champion (**Champion: name (points pts)**). **View table** opens
-the season's frozen **Final standings** with the start and end dates. A league
-manager can rename an ended season with **Rename season** (pencil icon).
+each with its champion (**Champion: name (points pts)**). **View season** opens
+the season's own page, which has its own link to share. From top to bottom it
+shows:
+
+- the podium (from the Finals Night if one was played, otherwise from the
+  table) and the B Final winner
+- the number of rounds, players, matches and 180s
+- **Points race**: a chart of total points after each round for the top 5
+  players. Picking a name follows that player; moving along the chart shows the
+  points after any round. A last step, **Final totals**, appears when bonus
+  points or a later change make the table differ from the sum of the rounds.
+- **Final standings**: the table saved when the season ended. It shows the top
+  5 and your own row; **Show all … players** opens the rest.
+- **Statistics**: the same chart and boards as on the **Statistics** tab
+- **Rounds**: every round with its winner; a round opens its tournament
+
+With more past seasons, a selector at the top switches between them. A league
+manager can rename the season with **Rename season** (pencil icon) next to its
+name.
 
 On the **Statistics** and **Head to Head** tabs a season selector chooses
 between the current season, any past season and **All time**. The selector
