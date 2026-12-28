@@ -33,7 +33,8 @@ export function AccountReminderDialog({ open, tournament, players, total, onBack
           label={t('qr.scanToRegister')}
           className="mx-auto w-full max-w-60 rounded-lg"
         />
-        <DialogFooter>
+        {/* Pinned: with many names on a phone the way forward must not scroll out of sight. */}
+        <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 bg-background px-6 pt-3 pb-6">
           <Button variant="outline" onClick={onBack}>{t('common.back')}</Button>
           <Button onClick={onStartAnyway}>
             <Play />
