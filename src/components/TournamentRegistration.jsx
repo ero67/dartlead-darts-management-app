@@ -24,6 +24,7 @@ import { GroupsPreviewDialog } from './registration/GroupsPreviewDialog';
 import { getPublicAppUrl } from '../utils/publicUrl';
 import { getUserDisplayName } from '../utils/userDisplayName';
 import { cloneTournamentPath } from '../utils/cloneTournament';
+import { matchesSearch } from '../utils/searchText';
 import { syncPlayers, tooSmallGroup } from '../utils/draftGroups';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -532,11 +533,10 @@ export function TournamentRegistration({ tournament, onBack, onDeleteTournament 
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [leagueMembers, players]);
 
-  const visibleLeaguePool = useMemo(() => {
-    const query = leaguePlayerFilter.trim().toLowerCase();
-    if (!query) return leaguePlayerPool;
-    return leaguePlayerPool.filter((p) => p.name.toLowerCase().includes(query));
-  }, [leaguePlayerPool, leaguePlayerFilter]);
+  const visibleLeaguePool = useMemo(
+    () => leaguePlayerPool.filter((p) => matchesSearch(p.name, leaguePlayerFilter)),
+    [leaguePlayerPool, leaguePlayerFilter]
+  );
 
   // Only count selections that are still in the pool (someone may have been
   // added through another mode in the meantime).

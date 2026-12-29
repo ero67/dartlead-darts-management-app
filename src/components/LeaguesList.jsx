@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
-import { Plus, Crown } from 'lucide-react';
+import { Plus, Crown, Search } from 'lucide-react';
 import { useLeague } from '../contexts/LeagueContext';
 import { useAdmin } from '../contexts/AdminContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CardGridSkeleton } from './shared/LoadingState';
 import { EmptyState } from './shared/EmptyState';
 import { LeagueCard } from './league/LeagueCard';
 import { pluralSuffix } from '@/lib/practiceGames';
+import { matchesSearch } from '../utils/searchText';
 
 const EMPTY_FILTER_TITLE = {
   active: 'leagues.noActiveLeagues',
@@ -25,29 +27,40 @@ export function LeaguesList({ onCreateLeague }) {
   const { canCreateTournaments } = useAdmin();
   const { leagues, loading } = useLeague();
   const [filter, setFilter] = useState('all'); // 'all', 'active', 'completed', 'archived', 'mine'
+  const [search, setSearch] = useState('');
 
   const canCreate = Boolean(user && canCreateTournaments);
   const isMyLeague = (league) => Boolean(user && (
     league.createdBy === user.id || (league.managerIds && league.managerIds.includes(user.id))
   ));
 
+  const matchesFilter = (key, league) => {
+    if (key === 'all') return true;
+    if (key === 'mine') return isMyLeague(league);
+    return league.status === key;
+  };
+
+  const isSearching = search.trim() !== '';
+  const foundLeagues = leagues.filter(l => matchesSearch(l.name, search));
+
   const filters = [
-    { key: 'all', label: t('tournaments.all'), count: leagues.length },
-    { key: 'active', label: t('common.active'), count: leagues.filter(l => l.status === 'active').length },
-    { key: 'completed', label: t('leagues.filterCompleted'), count: leagues.filter(l => l.status === 'completed').length },
-    { key: 'archived', label: t('common.archived'), count: leagues.filter(l => l.status === 'archived').length },
-    ...(canCreate ? [{ key: 'mine', label: t('leagues.myLeagues'), count: leagues.filter(isMyLeague).length }] : []),
-  ];
+    { key: 'all', label: t('tournaments.all') },
+    { key: 'active', label: t('common.active') },
+    { key: 'completed', label: t('leagues.filterCompleted') },
+    { key: 'archived', label: t('common.archived') },
+    ...(canCreate ? [{ key: 'mine', label: t('leagues.myLeagues') }] : []),
+  ].map(f => ({
+    ...f,
+    total: leagues.filter(l => matchesFilter(f.key, l)).length,
+    count: foundLeagues.filter(l => matchesFilter(f.key, l)).length,
+  }));
   // A tab that narrows nothing (none, or the same as All) is noise; the one in use always stays.
-  const shownFilters = filters.filter(f => f.key === 'all' || f.key === filter || (f.count > 0 && f.count < leagues.length));
+  // Judged on all leagues, not the found ones, so tabs don't come and go while typing.
+  const shownFilters = filters.filter(f => f.key === 'all' || f.key === filter || (f.total > 0 && f.total < leagues.length));
   const showTabs = shownFilters.length > 1;
   const ResultsPanel = showTabs ? TabsContent : React.Fragment;
 
-  const filteredLeagues = leagues.filter(league => {
-    if (filter === 'all') return true;
-    if (filter === 'mine') return isMyLeague(league);
-    return league.status === filter;
-  });
+  const filteredLeagues = foundLeagues.filter(l => matchesFilter(filter, l));
 
   const groups = [
     { key: 'active', label: t('common.active'), items: filteredLeagues.filter(l => l.status === 'active') },
@@ -77,21 +90,38 @@ export function LeaguesList({ onCreateLeague }) {
 
       {/* The filter tabs control the results below (TabsContent), so their aria-controls resolve. */}
       <Tabs value={filter} onValueChange={setFilter} className="gap-6">
-        {showTabs && (
-        <TabsList aria-label={t('common.filterByStatus')}>
-          {shownFilters.map(f => (
-            <TabsTrigger key={f.key} value={f.key}>
-              {f.label}{' '}
-              <span className="text-muted-foreground tabular-nums">{f.count}</span>
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        )}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {showTabs && (
+            <TabsList aria-label={t('common.filterByStatus')}>
+              {shownFilters.map(f => (
+                <TabsTrigger key={f.key} value={f.key}>
+                  {f.label}{' '}
+                  <span className="text-muted-foreground tabular-nums">{f.count}</span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          )}
+          {leagues.length > 0 && (
+            <div className="relative w-full sm:w-64">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input
+                type="search"
+                className="pl-8"
+                placeholder={t('leagues.searchPlaceholder')}
+                aria-label={t('leagues.searchPlaceholder')}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+          )}
+        </div>
 
       {/* Without tabs there is nothing to label the panel, so the results stand alone. */}
       <ResultsPanel {...(showTabs ? { value: filter, tabIndex: -1 } : {})}>
       {loading ? (
         <CardGridSkeleton label={t('leagues.loadingLeagues')} />
+      ) : filteredLeagues.length === 0 && isSearching ? (
+        <EmptyState icon={Search} title={t('leagues.noSearchResults')} />
       ) : filteredLeagues.length === 0 ? (
         <EmptyState
           icon={Crown}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Plus, Trophy, ArrowDownUp } from 'lucide-react';
 import { useAdmin } from '../contexts/AdminContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CardGridSkeleton } from './shared/LoadingState';
 import { EmptyState } from './shared/EmptyState';
 import { TournamentCard } from './tournament/TournamentCard';
+import { tournamentService } from '../services/tournamentService';
 import { isTournamentRunning } from '../utils/tournamentStatus';
 import { latestFirst, upcomingFirst } from '../utils/roundSchedule';
 import { pluralSuffix } from '@/lib/practiceGames';
@@ -21,10 +22,12 @@ const EMPTY_FILTER_TITLE = {
   registration: 'tournaments.noRegistrationTournaments',
   active: 'tournaments.noInProgressTournaments',
   completed: 'tournaments.noCompletedTournaments',
+  playing: 'tournaments.noPlayedTournaments',
   mine: 'tournaments.noMyTournaments',
 };
 
-const matchesFilter = (filter, tournament, isMine) => {
+const matchesFilter = (filter, tournament, isMine, playedIds) => {
+  if (filter === 'playing') return playedIds.includes(tournament.id);
   if (filter === 'mine') return isMine(tournament);
   if (filter === 'registration') return tournament.status === 'open_for_registration';
   if (filter === 'active') return isTournamentRunning(tournament.status);
@@ -36,12 +39,21 @@ export function TournamentsList({ tournaments, onCreateTournament, onDeleteTourn
   const { t } = useLanguage();
   const countOf = (key, n) => t(`common.${key}${pluralSuffix(n)}`, { count: n });
   const { user } = useAuth();
-  const [filter, setFilter] = useState('all'); // 'all', 'registration', 'active', 'completed', 'mine'
+  const [filter, setFilter] = useState('all'); // 'all', 'registration', 'active', 'completed', 'playing', 'mine'
   const [sortBy, setSortBy] = useState('updated'); // 'updated' (suggested order), 'created', 'name'
   const [leagueFilter, setLeagueFilter] = useState('all'); // 'all' or a league id
   const { isAdmin, canCreateTournaments } = useAdmin();
   const { leagues } = useLeague();
   const { loading: tournamentsLoading } = useTournament();
+  const [playedIds, setPlayedIds] = useState([]); // tournaments the signed-in player is entered in
+  const userId = user?.id;
+  useEffect(() => {
+    setPlayedIds([]);
+    if (!userId) return undefined;
+    let cancelled = false;
+    tournamentService.getPlayedTournamentIds(userId).then(ids => { if (!cancelled) setPlayedIds(ids); });
+    return () => { cancelled = true; };
+  }, [userId]);
   const isLoading = tournamentsLoading && tournaments.length === 0;
 
   const canCreate = Boolean(user && canCreateTournaments);
@@ -56,13 +68,14 @@ export function TournamentsList({ tournaments, onCreateTournament, onDeleteTourn
     { key: 'registration', label: t('tournaments.statusOpenForRegistration') },
     { key: 'active', label: t('tournaments.filterInProgress') },
     { key: 'completed', label: t('tournaments.filterCompleted') },
+    { key: 'playing', label: t('tournaments.playing') },
     ...(canCreate ? [{ key: 'mine', label: t('tournaments.myTournaments') }] : []),
-  ].map(f => ({ ...f, count: inLeague.filter(x => matchesFilter(f.key, x, isMine)).length }));
+  ].map(f => ({ ...f, count: inLeague.filter(x => matchesFilter(f.key, x, isMine, playedIds)).length }));
   // A tab that narrows nothing (none, or the same as All) is noise; the one in use always stays.
   const shownFilters = filters.filter(f => f.key === 'all' || f.key === filter || (f.count > 0 && f.count < inLeague.length));
   const showTabs = shownFilters.length > 1;
 
-  const filteredTournaments = inLeague.filter(x => matchesFilter(filter, x, isMine));
+  const filteredTournaments = inLeague.filter(x => matchesFilter(filter, x, isMine, playedIds));
 
   const sortedTournaments = [...filteredTournaments].sort((a, b) => {
     switch (sortBy) {
@@ -86,7 +99,7 @@ export function TournamentsList({ tournaments, onCreateTournament, onDeleteTourn
   const showSections = sortBy === 'updated' && groups.length > 1;
   const sections = sortBy === 'updated' ? groups : [{ key: 'all', items: sortedTournaments }];
   // Neither a heading nor the open tab says the status: the cards do.
-  const showStatus = !showSections && (filter === 'all' || filter === 'mine');
+  const showStatus = !showSections && (filter === 'all' || filter === 'playing' || filter === 'mine');
 
   const handleDelete = async (tournament) => {
     if (!(await confirmDialog(t('management.confirmDeleteTournament', { name: tournament.name }), { destructive: true }))) return;

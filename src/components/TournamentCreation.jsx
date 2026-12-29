@@ -24,6 +24,7 @@ import { tournamentService } from '../services/tournamentService';
 import { buildClonePrefill } from '../utils/cloneTournament';
 import { mergeBracketRounds } from '../utils/bracketView';
 import { currentSeasonName } from '../utils/leagueSeason';
+import { matchesSearch } from '../utils/searchText';
 import { FINAL_KINDS, finalsQualifierCount, firstRoundLosers, pickBFinalPlayers, pickFinalsPlayers, seedOrderFor } from '../utils/leagueFinals';
 import { FinalsNightBadge } from './shared/FinalsNightBadge';
 
@@ -251,11 +252,10 @@ export function TournamentCreation({ onTournamentCreated, onBack }) {
 
   const [playerFilter, setPlayerFilter] = useState('');
 
-  const visiblePoolPlayers = useMemo(() => {
-    const query = playerFilter.trim().toLowerCase();
-    if (!query) return leaguePlayerPool;
-    return leaguePlayerPool.filter(p => p.name.toLowerCase().includes(query));
-  }, [leaguePlayerPool, playerFilter]);
+  const visiblePoolPlayers = useMemo(
+    () => leaguePlayerPool.filter(p => matchesSearch(p.name, playerFilter)),
+    [leaguePlayerPool, playerFilter]
+  );
 
   const selectedPlayerIds = useMemo(
     () => new Set(selectedPlayers.map(p => p.id)),

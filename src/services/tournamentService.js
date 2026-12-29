@@ -1557,6 +1557,21 @@ export const tournamentService = {
     }
   },
 
+  // Ids of the tournaments this account's player is entered in.
+  async getPlayedTournamentIds(userId) {
+    try {
+      const { data, error } = await supabase
+        .from('tournament_players')
+        .select('tournament_id, players!inner(user_id)')
+        .eq('players.user_id', userId);
+      if (error) throw error;
+      return data.map(row => row.tournament_id);
+    } catch (error) {
+      console.error('Error fetching played tournaments:', error);
+      return [];
+    }
+  },
+
   // Rename the player row linked to the signed-in account (RPC: players RLS
   // only lets the row's owner/admin update it, and a player's own row is
   // normally owned by the manager who registered them). Resolves to null when
