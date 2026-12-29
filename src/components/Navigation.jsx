@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Menu, Home, Trophy, Users, Target, LogOut, User, Moon, Sun, Shield, Crown, Badge as BadgeIcon, Monitor, Globe, ChevronsUpDown, Check, Sparkles, MonitorPlay } from 'lucide-react';
+import { Menu, Home, LayoutDashboard, Trophy, Target, LogOut, User, Moon, Sun, Shield, Lock, Crown, Briefcase, Monitor, Globe, ChevronsUpDown, Check, Megaphone, CirclePlay } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useAdmin } from '../contexts/AdminContext';
 import { useAssistant } from '../contexts/AssistantContext';
@@ -29,6 +29,14 @@ import { getUserDisplayName, getUserInitials } from '../utils/userDisplayName';
 // Phone/tablet drawer rows: bigger text, icons and touch targets. Desktop
 // (lg+) keeps the compact sidebar.
 const DRAWER_ROW = 'max-lg:h-11 max-lg:gap-3 max-lg:text-base max-lg:[&>svg]:size-5';
+
+// Two-tone icons: a grey line with a light fill, green on the open page. fill-opacity and not
+// fill-current/20: its fallback on browsers without color-mix() is a solid blob.
+const NAV_ROW = cn(
+  DRAWER_ROW,
+  '[&>svg]:fill-current [&>svg]:[fill-opacity:0.18] [&>svg]:text-muted-foreground hover:[&>svg]:text-current data-[state=open]:[&>svg]:text-current',
+  'data-[active=true]:[&>svg]:text-sidebar-primary data-[active=true]:[&>svg]:[fill-opacity:0.3]',
+);
 
 // Top bar below 1024px. A labelled, full-size menu button: the bare 28px
 // panel icon was too small for players to find the menu at all.
@@ -90,22 +98,22 @@ export function Navigation({ currentView, onViewChange, tournament }) {
     {
       label: t('navigation.tournaments'),
       items: [
-        { id: '/dashboard', label: canManage ? t('dashboard.myDashboard') : t('navigation.dashboard'), icon: Trophy },
-        { id: '/tournaments', label: t('navigation.tournaments'), icon: Users },
+        { id: '/dashboard', label: canManage ? t('dashboard.myDashboard') : t('navigation.dashboard'), icon: LayoutDashboard },
+        { id: '/tournaments', label: t('navigation.tournaments'), icon: Trophy },
         { id: '/leagues', label: t('navigation.leagues'), icon: Crown },
       ],
     },
     ...((canManage || isAdmin) ? [{
       label: t('navigation.managerPanel'),
       items: [
-        ...(canManage ? [{ id: '/manager', label: t('navigation.managerPanel'), icon: BadgeIcon }] : []),
+        ...(canManage ? [{ id: '/manager', label: t('navigation.managerPanel'), icon: Briefcase }] : []),
         ...(isAdmin ? [{ id: '/admin', label: t('navigation.adminPanel'), icon: Shield }] : []),
       ],
     }] : []),
     // Here and not in the footer: the footer is fixed, and on small phones it would push the main links out of view.
     { label: t('news.title'), items: [
-      { id: '/news', label: t('news.title'), icon: Sparkles },
-      { id: '/guides', label: t('videos.eyebrow'), icon: MonitorPlay },
+      { id: '/news', label: t('news.title'), icon: Megaphone },
+      { id: '/guides', label: t('videos.eyebrow'), icon: CirclePlay },
     ] },
   ];
 
@@ -161,7 +169,7 @@ export function Navigation({ currentView, onViewChange, tournament }) {
                   const active = currentView === item.id;
                   return (
                     <SidebarMenuItem key={item.id}>
-                      <SidebarMenuButton isActive={active} tooltip={item.label} onClick={() => go(item.id)} className={DRAWER_ROW}>
+                      <SidebarMenuButton isActive={active} tooltip={item.label} onClick={() => go(item.id)} className={NAV_ROW}>
                         <Icon />
                         <span>{item.label}</span>
                       </SidebarMenuButton>
@@ -177,7 +185,7 @@ export function Navigation({ currentView, onViewChange, tournament }) {
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip={t('deviceSettings.title')} onClick={openDeviceSettings} className={DRAWER_ROW}>
+            <SidebarMenuButton tooltip={t('deviceSettings.title')} onClick={openDeviceSettings} className={NAV_ROW}>
               <Monitor />
               <span>{t('deviceSettings.title')}</span>
             </SidebarMenuButton>
@@ -187,7 +195,7 @@ export function Navigation({ currentView, onViewChange, tournament }) {
           <SidebarMenuItem>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <SidebarMenuButton tooltip={LANGUAGES.find(l => l.code === language)?.name} className={DRAWER_ROW}>
+                <SidebarMenuButton tooltip={LANGUAGES.find(l => l.code === language)?.name} className={NAV_ROW}>
                   <Globe />
                   <span>{LANGUAGES.find(l => l.code === language)?.name}</span>
                 </SidebarMenuButton>
@@ -204,15 +212,15 @@ export function Navigation({ currentView, onViewChange, tournament }) {
           </SidebarMenuItem>
 
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip={isDarkMode ? t('navigation.lightMode') : t('navigation.darkMode')} onClick={toggleTheme} className={DRAWER_ROW}>
+            <SidebarMenuButton tooltip={isDarkMode ? t('navigation.lightMode') : t('navigation.darkMode')} onClick={toggleTheme} className={NAV_ROW}>
               {isDarkMode ? <Sun /> : <Moon />}
               <span>{isDarkMode ? t('navigation.lightMode') : t('navigation.darkMode')}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
 
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip={t('navigation.privacy')} isActive={currentView === '/privacy'} onClick={() => go('/privacy')} className={cn('text-muted-foreground', DRAWER_ROW)}>
-              <Shield />
+            <SidebarMenuButton tooltip={t('navigation.privacy')} isActive={currentView === '/privacy'} onClick={() => go('/privacy')} className={cn('text-muted-foreground', NAV_ROW)}>
+              <Lock />
               <span>{t('navigation.privacy')}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>

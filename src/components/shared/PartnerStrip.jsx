@@ -37,7 +37,7 @@ export function PartnerStrip({ variant = 'card', className }) {
         <SidebarMenuButton asChild size="lg" tooltip={`${partner.name} · ${offer}`} className="h-auto py-2">
           <a {...linkProps} className="group-data-[collapsible=icon]:justify-center">
             {/* Collapsed sidebar: icon only (a wordmark is unreadable at 32px), the tooltip carries the text. */}
-            <Tag className="hidden group-data-[collapsible=icon]:block" />
+            <Tag className="hidden fill-current [fill-opacity:0.18] text-muted-foreground group-hover/menu-item:text-current group-data-[collapsible=icon]:block" />
             {/* Two rows so a wide wordmark logo gets the full sidebar width. */}
             <span className="flex min-w-0 flex-1 flex-col gap-1 group-data-[collapsible=icon]:hidden">
               <span className="flex min-w-0 items-center justify-between gap-2">
