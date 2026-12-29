@@ -25,6 +25,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EmptyState } from './shared/EmptyState';
 import { tournamentStatusClass } from '../utils/tournamentStatus';
+import { foldText, matchesSearch } from '../utils/searchText';
 import { cn } from '@/lib/utils';
 import { confirmDialog } from '../lib/confirmDialog';
 
@@ -33,7 +34,7 @@ const NONE = '__none';
 const fromSelect = (v) => (v === NONE ? '' : v);
 
 // Case and accents folded, so "Peter Dieneš" and "peter dienes" group together.
-const foldName = (name) => (name || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
+const foldName = (name) => foldText(name).replace(/\s+/g, ' ').trim();
 
 // Suggested record to keep: the one with an account, else the most played.
 const pickMergeTarget = (records) => [...records].sort((a, b) =>
@@ -716,7 +717,7 @@ export function AdminPanel() {
     loadHiddenTournaments();
   }, []);
 
-  const filteredPlayers = (search) => allPlayers.filter(p => !search || p.name.toLowerCase().includes(search.toLowerCase()));
+  const filteredPlayers = (search) => allPlayers.filter(p => matchesSearch(p.name, search));
   const playerName = (id) => allPlayers.find(p => p.id === id)?.name || id;
   const mergeTarget = allPlayers.find(p => p.id === targetPlayerId);
   const deletablePlayers = allPlayers.filter(p => !p.delete_block);

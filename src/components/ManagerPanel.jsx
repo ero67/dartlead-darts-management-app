@@ -10,6 +10,7 @@ import { useTournament } from '../contexts/TournamentContext';
 import { useLeague } from '../contexts/LeagueContext';
 import { ScorersPanel } from './ScorersPanel';
 import { tournamentStatusLabel } from '../utils/tournamentStatus';
+import { matchesSearch } from '../utils/searchText';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -265,14 +266,11 @@ export function ManagerPanel() {
       statusLabel,
       score,
       String(match.id)
-    ]
-      .join(' ')
-      .toLowerCase();
+    ].join(' ');
 
-    const matchesSearch = searchHaystack.includes(matchSearchTerm.trim().toLowerCase());
     const matchesState = matchStateFilter === 'all' || match.status === matchStateFilter;
 
-    return matchesSearch && matchesState;
+    return matchesSearch(searchHaystack, matchSearchTerm) && matchesState;
   });
 
   const handleMatchSelect = async (matchId) => {

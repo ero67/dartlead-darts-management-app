@@ -13,6 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { tournamentService } from '../services/tournamentService';
 import { leagueService } from '../services/leagueService';
 import { confirmDialog } from '../lib/confirmDialog';
+import { matchesSearch } from '../utils/searchText';
 
 const NONE = '__none';
 const MAX_CLEAR = 20; // same cap as admin_clear_match_stats
@@ -35,7 +36,6 @@ const COLUMNS = [
   { key: 'oneEighties', label: '180s' },
 ];
 
-const fold = (s) => (s || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 const fmt = (v, digits = 0) => (v == null ? '–' : Number(v).toFixed(digits));
 const isSuspicious = (row) => [row.p1, row.p2].some(s => s?.repetitive || s?.aboveAverage);
 
@@ -125,11 +125,10 @@ export function MatchStatsCleanup() {
   }, [rows]);
 
   const visibleRows = useMemo(() => {
-    const needle = fold(playerFilter.trim());
     const list = rows.filter(row =>
       row.tournament_id === roundId &&
       (!isSuspiciousOnly || isSuspicious(row) || row.stats_cleared) &&
-      (!needle || fold(row.p1?.name).includes(needle) || fold(row.p2?.name).includes(needle))
+      (matchesSearch(row.p1?.name, playerFilter) || matchesSearch(row.p2?.name, playerFilter))
     );
     if (!sort) return list;
     return [...list].sort((a, b) => {

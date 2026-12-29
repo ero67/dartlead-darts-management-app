@@ -8,6 +8,26 @@ export const releaseNotes = [
     everyone: [
       {
         en: {
+          title: 'Search without accents, and in leagues too',
+          text: 'The leagues list has a search box: type any part of a league\'s name. Every search in the app now ignores accents, so "stastny" finds Šťastný.',
+        },
+        sk: {
+          title: 'Hľadanie bez diakritiky, už aj v ligách',
+          text: 'V zozname líg pribudlo hľadanie: stačí napísať časť názvu ligy. Všetky hľadania v aplikácii už ignorujú diakritiku, takže „stastny“ nájde aj Šťastného.',
+        },
+      },
+      {
+        en: {
+          title: 'The tournaments you play in',
+          text: 'When you are signed in, the tournaments list has a tab called I play in. It shows only the tournaments you are entered in, running and finished.',
+        },
+        sk: {
+          title: 'Turnaje, v ktorých hráte',
+          text: 'Keď ste prihlásení, v zozname turnajov je záložka Hrám. Ukáže len turnaje, do ktorých ste zapísaní, prebiehajúce aj ukončené.',
+        },
+      },
+      {
+        en: {
           title: 'See DartLead in videos',
           text: 'One video follows a match night: the TV wall, scoring at the board, standings, the bracket and match statistics. Another shows practice against a bot. No sound needed. Find them under Guides in the menu and on the home page.',
         },

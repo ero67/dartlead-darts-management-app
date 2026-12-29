@@ -11,6 +11,7 @@ import { buildMatchData as buildStartData } from '../../utils/matchStart';
 import { cn } from '@/lib/utils';
 import { roundByMatch } from '../../utils/groupRounds';
 import { isWalkover } from '../../utils/walkover';
+import { matchesSearch } from '../../utils/searchText';
 
 // `card` bundles the match-card callbacks/flags owned by TournamentManagement:
 // user, canScore, canManage, isAdmin, isMatchActuallyLive, isMatchInLocalStorage,
@@ -43,16 +44,7 @@ export function MatchesTab({
     }
 
     // Filter by player name
-    if (matchPlayerFilter.trim()) {
-      const searchTerm = matchPlayerFilter.trim().toLowerCase();
-      const player1Name = (match.player1?.name || '').toLowerCase();
-      const player2Name = (match.player2?.name || '').toLowerCase();
-      if (!player1Name.includes(searchTerm) && !player2Name.includes(searchTerm)) {
-        return false;
-      }
-    }
-
-    return true;
+    return matchesSearch(match.player1?.name, matchPlayerFilter) || matchesSearch(match.player2?.name, matchPlayerFilter);
   });
 
   // Group filtered matches by group
