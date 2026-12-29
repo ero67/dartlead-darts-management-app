@@ -19,11 +19,11 @@ export const releaseNotes = [
       {
         en: {
           title: 'More tournaments and leagues on one screen',
-          text: 'Both lists are more compact and grouped by status, and finished tournaments are sorted by date. Tap anywhere on a card to open it. If you can delete a tournament, Delete is now in its ⋯ menu.',
+          text: 'Both lists are more compact and grouped by status, and finished tournaments are sorted by date. Tap anywhere on a card to open it. A dotted date is the day the tournament was created, because no start is set. If you can delete a tournament, Delete is now in its ⋯ menu.',
         },
         sk: {
           title: 'Viac turnajov a líg na jednej obrazovke',
-          text: 'Oba zoznamy sú úspornejšie a rozdelené podľa stavu, ukončené turnaje sú zoradené podľa dátumu. Kartu otvoríte ťuknutím kamkoľvek na ňu. Ak môžete turnaj vymazať, nájdete to v jeho menu ⋯.',
+          text: 'Oba zoznamy sú úspornejšie a rozdelené podľa stavu, ukončené turnaje sú zoradené podľa dátumu. Kartu otvoríte ťuknutím kamkoľvek na ňu. Bodkovaný dátum je deň, keď bol turnaj vytvorený, lebo nemá určený začiatok. Ak môžete turnaj vymazať, nájdete to v jeho menu ⋯.',
         },
       },
     ],
