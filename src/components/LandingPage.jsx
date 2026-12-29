@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Bubble, BubbleContent } from '@/components/ui/bubble';
+import { FeatureVideos } from './FeatureVideos';
 import { SantaHat } from './shared/ChristmasDecor';
 import { BoardMotif, CheckoutRoute, FormDots, LegPips, LiveDot } from './shared/DartsAccents';
 import { WinChanceChart } from './match/WinChanceChart';
@@ -283,6 +284,15 @@ export function LandingPage() {
       </section>
 
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-20 px-4 pt-14 md:px-8 md:gap-24 md:pt-20">
+        <section aria-labelledby="videos-title" className="flex flex-col gap-7">
+          <div className="flex max-w-2xl flex-col gap-2">
+            <Eyebrow>{t('videos.eyebrow')}</Eyebrow>
+            <SectionTitle id="videos-title">{t('videos.title')}</SectionTitle>
+            <p className="text-muted-foreground">{t('videos.description')}</p>
+          </div>
+          <FeatureVideos />
+        </section>
+
         <section aria-labelledby="why-title" className="flex flex-col gap-7">
           <div className="flex max-w-2xl flex-col gap-2">
             <Eyebrow>{t('landing.whyEyebrow')}</Eyebrow>

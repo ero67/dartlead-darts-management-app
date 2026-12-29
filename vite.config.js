@@ -65,7 +65,8 @@ export default defineConfig({
         // Precache the app shell so it loads/reloads with no network
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
         // Link preview card is for crawlers only, not worth precaching on every device
-        globIgnores: ['og-image.png'],
+        // and the feature videos (with their stills) load only when someone looks at them
+        globIgnores: ['og-image.png', 'videos/**'],
         // SPA fallback – pairs with the Vercel rewrite for client-side routing
         navigateFallback: '/index.html',
         runtimeCaching: [

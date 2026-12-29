@@ -14,7 +14,8 @@
     "test:e2e:headed": "cypress run --headed",
     "android:assets": "node scripts/android-assets.mjs",
     "images": "node scripts/build-images.mjs",
-    "android:sync": "npm run build && npx cap sync android",
+    "android:sync": "npm run build && npm run android:drop-videos && npx cap sync android",
+    "android:drop-videos": "node -e \"fs.rmSync('dist/videos', { recursive: true, force: true })\"",
     "android:open": "npx cap open android"
   },
   "dependencies": {

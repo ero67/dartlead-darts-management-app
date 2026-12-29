@@ -29,6 +29,138 @@
     "practice": "Practice",
     "menu": "Menu"
   },
+  "videos": {
+    "eyebrow": "Guides",
+    "title": "See it in action",
+    "description": "How DartLead works, step by step. No sound needed.",
+    "play": "Play video: {{title}}",
+    "failed": "The video could not be loaded. Check your connection and try again later.",
+    "groups": {
+      "everyone": "For everyone",
+      "organizers": "For organizers"
+    },
+    "items": {
+      "match-night": {
+        "title": "Match night, from the first dart to the final",
+        "desc": "One evening on the TV wall, at the board and on your phone.",
+        "chapters": [
+          {
+            "title": "On the TV",
+            "steps": [
+              "Put the live boards on any screen",
+              "Follow win chances and standings",
+              "Every 180 is celebrated"
+            ]
+          },
+          {
+            "title": "At the board",
+            "steps": [
+              "Tap in every dart",
+              "Follow the suggested checkout",
+              "Keep scoring without internet",
+              "The result is saved once you are back online"
+            ]
+          },
+          {
+            "title": "The tournament",
+            "steps": [
+              "See who qualifies from the standings",
+              "Follow the winners through the bracket"
+            ]
+          },
+          {
+            "title": "After the match",
+            "steps": [
+              "Compare the two players",
+              "Find the moment that decided it"
+            ]
+          }
+        ]
+      },
+      "practice": {
+        "title": "Practice",
+        "desc": "Train on your own or against a bot you can keep up with. Free, no account.",
+        "chapters": [
+          {
+            "steps": [
+              "Choose one of five games",
+              "Set how good the bot is",
+              "Throw, and it answers"
+            ]
+          }
+        ]
+      },
+      "setup": {
+        "title": "Set up a tournament, step by step",
+        "desc": "One evening from the empty form to the first matches, in under a minute.",
+        "chapters": [
+          {
+            "steps": [
+              "Name the tournament and pick the format",
+              "Set the legs, groups and play-offs",
+              "Show the QR code so players can sign up",
+              "Approve who signed up",
+              "Add the others as a list of names",
+              "Shuffle the groups until you like the draw",
+              "Tap a player to move or swap them",
+              "Start the tournament",
+              "Enter your number of boards and assign the matches",
+              "Choose who else may keep score"
+            ]
+          }
+        ]
+      },
+      "run-league": {
+        "title": "Run a league, from the first round to the champion",
+        "desc": "What you set up as a manager, what your players see, and how a season ends.",
+        "chapters": [
+          {
+            "title": "For managers",
+            "steps": [
+              "Create the league",
+              "Set the defaults for every round",
+              "Decide the points for each place",
+              "Let the table or a Finals Night decide",
+              "Add your logo",
+              "Invite co-managers",
+              "Approve players who want to join",
+              "Copy the last round into the next one",
+              "Give bonus or penalty points"
+            ]
+          },
+          {
+            "title": "For players",
+            "steps": [
+              "Follow the table and everyone’s form",
+              "Compare 180s, checkouts and averages",
+              "See head to head and win chances",
+              "Open any player’s profile"
+            ]
+          },
+          {
+            "title": "End of season",
+            "steps": [
+              "Close the season and start a new one",
+              "Look back at the podium and points race"
+            ]
+          }
+        ]
+      },
+      "fixes": {
+        "title": "When something goes wrong",
+        "desc": "Correct a result, or mark a player who left. Walkovers are filled in for you.",
+        "chapters": [
+          {
+            "steps": [
+              "Correct a wrong result",
+              "Mark a player who had to leave",
+              "Their remaining matches become walkovers"
+            ]
+          }
+        ]
+      }
+    }
+  },
   "news": {
     "title": "What's new",
     "description": "The latest changes in DartLead.",

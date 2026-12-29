@@ -83,6 +83,7 @@ jobs:
         run: |
           npm run android:assets
           npm run build
+          npm run android:drop-videos
           npx cap sync android
 
       - name: Set up Java

@@ -4,6 +4,33 @@
 // the day it reaches the website.
 export const releaseNotes = [
   {
+    date: '2026-12-29',
+    everyone: [
+      {
+        en: {
+          title: 'See DartLead in videos',
+          text: 'One video follows a match night: the TV wall, scoring at the board, standings, the bracket and match statistics. Another shows practice against a bot. No sound needed. Find them under Guides in the menu and on the home page.',
+        },
+        sk: {
+          title: 'Pozrite si DartLead vo videách',
+          text: 'Jedno video prejde celý herný večer: TV tabuľu, skórovanie pri terči, tabuľky, pavúka aj štatistiky zápasu. Druhé ukáže tréning proti botovi. Zvuk netreba. Nájdete ich v menu pod Návody a na úvodnej stránke.',
+        },
+      },
+    ],
+    managers: [
+      {
+        en: {
+          title: 'Step-by-step videos for organizers',
+          text: 'One video sets up a whole tournament, from the empty form to matches with boards and scorers. Another runs a league from its creation to the champion, and shows what your players see. A third fixes wrong results and walkovers. Open Guides and choose For organizers.',
+        },
+        sk: {
+          title: 'Videá krok za krokom pre organizátorov',
+          text: 'Jedno video založí celý turnaj, od prázdneho formulára po zápasy s terčmi a zapisovateľmi. Druhé prejde ligu od založenia po víťaza a ukáže aj to, čo uvidia hráči. Tretie opraví nesprávny výsledok a kontumácie. Otvorte Návody a zvoľte Pre organizátorov.',
+        },
+      },
+    ],
+  },
+  {
     date: '2026-12-28',
     everyone: [
       {
