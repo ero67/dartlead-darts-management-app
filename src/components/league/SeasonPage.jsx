@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CalendarX, Check, ChevronDown, ChevronRight, Crown, Medal, Pencil, Trophy, X } from 'lucide-react';
-import { toast } from 'sonner';
+import { ArrowLeft, CalendarX, ChevronDown, ChevronRight, Crown, Medal, Trophy } from 'lucide-react';
 import { useAdmin } from '../../contexts/AdminContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -15,11 +14,11 @@ import { RankMedal } from '../shared/RankMedal';
 import { LeagueLoadState } from './LeagueLoadState';
 import { PlayerLink } from './PlayerLink';
 import { PointsRaceChart } from './PointsRaceChart';
+import { SeasonName } from './Seasons';
 import { LeagueStatsBoards } from './StatisticsTab';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -187,25 +186,6 @@ function LoadFailed({ title }) {
 function SeasonHeader({ league, season, isManager, onRenamed }) {
   const { t, language } = useLanguage();
   const navigate = useNavigate();
-  const [isRenaming, setIsRenaming] = useState(false);
-  const [name, setName] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
-
-  const handleRename = async (e) => {
-    e.preventDefault();
-    if (isSaving || !name.trim()) return;
-    setIsSaving(true);
-    try {
-      await leagueService.renameSeason(season.id, name.trim());
-      setIsRenaming(false);
-      await onRenamed();
-    } catch (error) {
-      console.error('Error renaming season:', error);
-      toast.error(t('leagues.renameSeasonFailed'));
-    } finally {
-      setIsSaving(false);
-    }
-  };
 
   return (
     <div className="relative flex flex-col gap-3">
@@ -219,22 +199,17 @@ function SeasonHeader({ league, season, isManager, onRenamed }) {
         <div className="flex min-w-0 items-center gap-3">
           <LeagueLogo src={league.logoUrl} className="size-10" />
           <div className="flex min-w-0 flex-col gap-1">
-            {isRenaming ? (
-              <form className="flex items-center gap-2" onSubmit={handleRename}>
-                <Input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} aria-label={t('leagues.seasonName')} autoFocus />
-                <Button type="submit" size="icon" disabled={isSaving || !name.trim()} aria-label={t('common.save')}><Check /></Button>
-                <Button type="button" size="icon" variant="ghost" onClick={() => setIsRenaming(false)} aria-label={t('common.cancel')}><X /></Button>
-              </form>
-            ) : (
-              <div className="flex min-w-0 items-center gap-1">
-                <h1 className="min-w-0 text-2xl font-semibold tracking-tight wrap-break-word">{season.name}</h1>
-                {isManager && (
-                  <Button variant="ghost" size="icon-sm" className="text-muted-foreground" onClick={() => { setName(season.name); setIsRenaming(true); }} aria-label={t('leagues.renameSeason')} title={t('leagues.renameSeason')}>
-                    <Pencil />
-                  </Button>
-                )}
-              </div>
-            )}
+            <SeasonName
+              key={season.id}
+              name={season.name}
+              canRename={isManager}
+              onRename={async (name) => {
+                await leagueService.renameSeason(season.id, name);
+                await onRenamed();
+              }}
+            >
+              <h1 className="min-w-0 text-2xl font-semibold tracking-tight wrap-break-word">{season.name}</h1>
+            </SeasonName>
             <span className="text-sm text-muted-foreground">{formatSeasonDates(season, language)}</span>
           </div>
         </div>

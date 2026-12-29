@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Crown, Flag } from 'lucide-react';
+import { Check, Crown, Flag, Pencil, X } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -29,6 +29,49 @@ export function SeasonSelect({ league, value, onChange, disabled }) {
         <SelectItem value="all">{t('leagues.allTime')}</SelectItem>
       </SelectContent>
     </Select>
+  );
+}
+
+// Shows children (the season's name); with canRename a pencil turns it into a form.
+export function SeasonName({ name, canRename, onRename, children }) {
+  const { t } = useLanguage();
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleRename = async (e) => {
+    e.preventDefault();
+    if (isSaving || !newName.trim()) return;
+    setIsSaving(true);
+    try {
+      await onRename(newName.trim());
+      setIsRenaming(false);
+    } catch (error) {
+      console.error('Error renaming season:', error);
+      toast.error(t('leagues.renameSeasonFailed'));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  if (isRenaming) {
+    return (
+      <form className="flex min-w-0 items-center gap-2 text-foreground" onSubmit={handleRename}>
+        <Input value={newName} maxLength={100} onChange={(e) => setNewName(e.target.value)} aria-label={t('leagues.seasonName')} autoFocus />
+        <Button type="submit" size="icon" disabled={isSaving || !newName.trim()} aria-label={t('common.save')}><Check /></Button>
+        <Button type="button" size="icon" variant="ghost" onClick={() => setIsRenaming(false)} aria-label={t('common.cancel')}><X /></Button>
+      </form>
+    );
+  }
+  return (
+    <div className="flex min-w-0 items-center gap-1">
+      {children}
+      {canRename && (
+        <Button variant="ghost" size="icon-sm" className="text-muted-foreground" onClick={() => { setNewName(name); setIsRenaming(true); }} aria-label={t('leagues.renameSeason')} title={t('leagues.renameSeason')}>
+          <Pencil />
+        </Button>
+      )}
+    </div>
   );
 }
 

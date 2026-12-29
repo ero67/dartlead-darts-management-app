@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { EmptyState } from '../shared/EmptyState';
 import { FormDots } from '../shared/DartsAccents';
 import { PlayerLink } from './PlayerLink';
-import { EndSeasonDialog, PastSeasons } from './Seasons';
+import { EndSeasonDialog, PastSeasons, SeasonName } from './Seasons';
 import { leagueService } from '../../services/leagueService';
 import { currentSeasonName } from '../../utils/leagueSeason';
 import { finalsQualifierCount, isFinalsFormat, pickFinalsPlayers } from '../../utils/leagueFinals';
@@ -51,9 +51,19 @@ export function LeaderboardTab({ league, isManager, isRecalculating, onRecalcula
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-col">
           <h2 className="text-lg font-semibold tracking-tight">{t('leagues.leaderboard')}</h2>
-          <span className="text-sm text-muted-foreground">
-            {isFinals && `${t('leagues.leaguePhase')} · `}{currentSeasonName(league, t)}
-          </span>
+          <div className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
+            {isFinals && <span className="shrink-0">{t('leagues.leaguePhase')} ·</span>}
+            <SeasonName
+              name={currentSeasonName(league, t)}
+              canRename={isManager}
+              onRename={async (name) => {
+                await leagueService.updateLeague(league.id, { season_name: name });
+                await onSeasonChanged();
+              }}
+            >
+              <span className="min-w-0 wrap-break-word">{currentSeasonName(league, t)}</span>
+            </SeasonName>
+          </div>
         </div>
         {isManager && (
           <div className="flex flex-wrap gap-2">

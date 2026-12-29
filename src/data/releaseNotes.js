@@ -50,6 +50,16 @@ export const releaseNotes = [
     managers: [
       {
         en: {
+          title: 'Rename the current season',
+          text: 'Mistyped the name of a new season? Open the league and press the pencil next to the season name above the leaderboard. Points and rounds stay as they are.',
+        },
+        sk: {
+          title: 'Premenovanie aktuálnej sezóny',
+          text: 'Pomýlili ste sa v názve novej sezóny? Otvorte ligu a stlačte ceruzku pri názve sezóny nad rebríčkom. Body aj kolá zostanú, ako sú.',
+        },
+      },
+      {
+        en: {
           title: 'Step-by-step videos for organizers',
           text: 'One video sets up a whole tournament, from the empty form to matches with boards and scorers. Another runs a league from its creation to the champion, and shows what your players see. A third fixes wrong results and walkovers. Open Guides and choose For organizers.',
         },
