@@ -13,12 +13,14 @@ import { pluralSuffix } from '@/lib/practiceGames';
 import { cn } from '@/lib/utils';
 
 // Calendar tile coloured by status. Without a planned date it shows when the
-// tournament was created: no weekday and muted, so it does not read as the day it is played.
+// tournament was created: until it is finished that is muted and has no weekday,
+// so it does not read as the day to turn up.
 // In past years the year replaces the weekday, or last December would read as this one.
 function DateTile({ tournament }) {
   const { t, language } = useLanguage();
   const planned = Boolean(tournament.startsAt);
   const iso = tournament.startsAt || tournament.createdAt;
+  const solid = planned || tournament.status === 'completed';
   const date = new Date(iso);
   const pastYear = date.getFullYear() < new Date().getFullYear();
   const locale = language === 'sk' ? 'sk-SK' : 'en-GB';
@@ -32,11 +34,11 @@ function DateTile({ tournament }) {
       title={full}
       className={cn(
         'relative flex w-12 shrink-0 flex-col items-center justify-center self-start rounded-lg border py-1 text-xs leading-4',
-        planned ? tournamentStatusClass(tournament.status) : 'border-dashed text-muted-foreground'
+        solid ? tournamentStatusClass(tournament.status) : 'border-dashed text-muted-foreground'
       )}
     >
       <span className="sr-only">{full}</span>
-      {planned && !pastYear && <span aria-hidden="true">{part({ weekday: 'short' })}</span>}
+      {solid && !pastYear && <span aria-hidden="true">{part({ weekday: 'short' })}</span>}
       <span aria-hidden="true" className="text-lg font-semibold leading-6 tabular-nums">{date.getDate()}</span>
       <span aria-hidden="true">{part({ month: 'short' })}</span>
       {pastYear && <span aria-hidden="true" className="tabular-nums">{date.getFullYear()}</span>}
