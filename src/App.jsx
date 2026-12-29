@@ -595,7 +595,6 @@ function AppContent() {
               <TournamentsList 
                 tournaments={tournaments}
                 onCreateTournament={handleCreateTournament}
-                onSelectTournament={handleSelectTournament}
                 onDeleteTournament={handleDeleteTournament}
               />
             </PullToRefresh>
@@ -651,7 +650,6 @@ function AppContent() {
             <PullToRefresh onRefresh={reloadLeagues}>
               <LeaguesList 
                 onCreateLeague={handleCreateLeague}
-                onSelectLeague={handleSelectLeague}
               />
             </PullToRefresh>
           } />

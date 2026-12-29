@@ -1,25 +1,18 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Plus, Trophy, Users, Calendar, Trash2, Crown, ArrowDownUp } from 'lucide-react';
+import { Plus, Trophy, ArrowDownUp } from 'lucide-react';
 import { useAdmin } from '../contexts/AdminContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useLeague } from '../contexts/LeagueContext';
 import { useTournament } from '../contexts/TournamentContext';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { StatusBadge } from './shared/StatusBadge';
 import { CardGridSkeleton } from './shared/LoadingState';
-import { LeagueLogo } from './shared/LeagueLogo';
 import { EmptyState } from './shared/EmptyState';
-import { PhaseBar } from './shared/DartsAccents';
-import { RoundSchedule } from './shared/RoundSchedule';
-import { isTournamentRunning, getTournamentPhase, tournamentPhaseLabel } from '../utils/tournamentStatus';
-import { upcomingFirst } from '../utils/roundSchedule';
-import { isCricketGame } from '@/lib/cricket';
+import { TournamentCard } from './tournament/TournamentCard';
+import { isTournamentRunning } from '../utils/tournamentStatus';
+import { latestFirst, upcomingFirst } from '../utils/roundSchedule';
 import { pluralSuffix } from '@/lib/practiceGames';
 import { toast } from 'sonner';
 import { confirmDialog } from '../lib/confirmDialog';
@@ -39,8 +32,8 @@ const matchesFilter = (filter, tournament, isMine) => {
   return true;
 };
 
-export function TournamentsList({ tournaments, onCreateTournament, onSelectTournament, onDeleteTournament }) {
-  const { t, language } = useLanguage();
+export function TournamentsList({ tournaments, onCreateTournament, onDeleteTournament }) {
+  const { t } = useLanguage();
   const countOf = (key, n) => t(`common.${key}${pluralSuffix(n)}`, { count: n });
   const { user } = useAuth();
   const [filter, setFilter] = useState('all'); // 'all', 'registration', 'active', 'completed', 'mine'
@@ -53,8 +46,6 @@ export function TournamentsList({ tournaments, onCreateTournament, onSelectTourn
 
   const canCreate = Boolean(user && canCreateTournaments);
   const isMine = (tournament) => Boolean(user && tournament.userId && user.id === tournament.userId);
-  // "Yours" only tells rounds apart when the list mixes your rounds with other people's.
-  const showOwnership = tournaments.some(isMine) && tournaments.some(x => !isMine(x));
 
   // Only leagues that actually have rounds in this list
   const leaguesInList = leagues.filter(l => tournaments.some(x => x.leagueId === l.id));
@@ -84,11 +75,18 @@ export function TournamentsList({ tournaments, onCreateTournament, onSelectTourn
         return new Date(b.updatedAt) - new Date(a.updatedAt);
     }
   });
-  // Suggested order: rounds being played now, then planned rounds (soonest first), then the rest.
+  // Suggested order: rounds being played now, then planned rounds (soonest first), then finished ones (latest first).
   const byDefault = upcomingFirst(sortedTournaments);
-  const visibleTournaments = sortBy === 'updated'
-    ? [...byDefault.filter(x => isTournamentRunning(x.status)), ...byDefault.filter(x => !isTournamentRunning(x.status))]
-    : sortedTournaments;
+  const isOpen = (x) => x.status === 'open_for_registration';
+  const groups = [
+    { key: 'active', label: t('tournaments.filterInProgress'), items: byDefault.filter(x => isTournamentRunning(x.status)) },
+    { key: 'registration', label: t('tournaments.statusOpenForRegistration'), items: byDefault.filter(isOpen) },
+    { key: 'completed', label: t('tournaments.filterCompleted'), items: latestFirst(byDefault.filter(x => !isTournamentRunning(x.status) && !isOpen(x))) },
+  ].filter(g => g.items.length > 0);
+  const showSections = sortBy === 'updated' && groups.length > 1;
+  const sections = sortBy === 'updated' ? groups : [{ key: 'all', items: sortedTournaments }];
+  // Neither a heading nor the open tab says the status: the cards do.
+  const showStatus = !showSections && (filter === 'all' || filter === 'mine');
 
   const handleDelete = async (tournament) => {
     if (!(await confirmDialog(t('management.confirmDeleteTournament', { name: tournament.name }), { destructive: true }))) return;
@@ -101,101 +99,32 @@ export function TournamentsList({ tournaments, onCreateTournament, onSelectTourn
     <div className="flex flex-col gap-6">
       {isLoading && <CardGridSkeleton label={t('tournaments.loadingTournaments')} />}
 
-      {visibleTournaments.length > 0 && (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {visibleTournaments.map(tournament => {
-            const phase = getTournamentPhase(tournament);
-            const isOwner = isMine(tournament);
-            const linkedLeague = tournament.leagueId ? leagues.find(l => l.id === tournament.leagueId) : null;
-            const running = isTournamentRunning(tournament.status);
-            const isCompleted = tournament.status === 'completed';
-            const totalMatches = tournament.totalMatches ?? 0;
-            // List summaries know match counts; a round hydrated by opening it falls back to its phase name.
-            const progressLabel = totalMatches > 0
-              ? t(`common.matchCount${pluralSuffix(totalMatches)}`, { count: `${tournament.completedMatches ?? 0}/${totalMatches}` })
-              : tournamentPhaseLabel(phase, t);
-
-            return (
-              <Card key={tournament.id} className="gap-4">
-                <CardHeader className="gap-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex min-w-0 flex-col gap-2">
-                      <div className="flex min-w-0 items-start gap-2">
-                        <LeagueLogo src={linkedLeague?.logoUrl} className="size-6" />
-                        {/* Two lines: round names often end in what tells them apart ("… – 3. kolo – Cricket"). */}
-                        <h2 className="line-clamp-2 break-words text-base font-semibold leading-6">{tournament.name}</h2>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <StatusBadge status={tournament.status} t={t} />
-                        {isCricketGame(tournament.gameType) && <Badge variant="secondary">{t('common.gameTypeCricket')}</Badge>}
-                        {showOwnership && isOwner && <Badge variant="outline">{t('tournaments.yours')}</Badge>}
-                      </div>
-                    </div>
-                    {(isAdmin || isOwner) && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="shrink-0 text-muted-foreground hover:text-destructive"
-                        onClick={() => handleDelete(tournament)}
-                        title={t('management.deleteTournament')}
-                        aria-label={t('management.deleteTournament')}
-                      >
-                        <Trash2 />
-                      </Button>
-                    )}
-                  </div>
-                  {linkedLeague && (
-                    <Link
-                      to={`/league/${linkedLeague.id}`}
-                      className="flex min-h-6 w-fit max-w-full items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground hover:underline"
-                    >
-                      <Crown className="size-3" />
-                      <span className="truncate">{linkedLeague.name}</span>
-                    </Link>
-                  )}
-                </CardHeader>
-
-                <CardContent className="flex flex-col gap-4">
-                  {isCompleted && tournament.winnerName && (
-                    <p className="flex min-w-0 items-center gap-2 text-sm">
-                      <Trophy className="size-4 shrink-0" aria-hidden="true" />
-                      <span className="text-muted-foreground">{t('tournaments.winner')}</span>
-                      <span className="truncate font-semibold">{tournament.winnerName}</span>
-                    </p>
-                  )}
-                  <RoundSchedule startsAt={tournament.startsAt} venue={tournament.venue} className="font-medium text-foreground" />
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                    <span className="flex items-center gap-1.5">
-                      <Users className="size-4" />
-                      {countOf('playersCount', tournament.playerCount ?? tournament.players?.length ?? 0)}
-                    </span>
-                    {!tournament.startsAt && (
-                      <span className="flex items-center gap-1.5">
-                        <Calendar className="size-4" />
-                        {new Date(tournament.createdAt).toLocaleDateString(language === 'sk' ? 'sk-SK' : 'en-GB')}
-                      </span>
-                    )}
-                  </div>
-                  {running && (
-                    <div className="flex flex-col gap-2">
-                      <span className="text-xs text-muted-foreground tabular-nums">{progressLabel}</span>
-                      <PhaseBar {...phase} label={progressLabel} />
-                    </div>
-                  )}
-                </CardContent>
-
-                <CardFooter className="mt-auto">
-                  <Button variant={running ? 'default' : 'outline'} onClick={() => onSelectTournament(tournament)}>
-                    {running ? t('tournaments.continueTournament') : t('tournaments.openTournament')}
-                  </Button>
-                </CardFooter>
-              </Card>
-            );
-          })}
-        </div>
+      {filteredTournaments.length > 0 && (
+        sections.map(section => (
+          <section key={section.key} className="flex flex-col gap-3">
+            {showSections && (
+              <h2 className="flex items-baseline gap-2 text-sm font-semibold">
+                {section.label}
+                <span className="font-normal text-muted-foreground tabular-nums">{section.items.length}</span>
+              </h2>
+            )}
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {section.items.map(tournament => (
+                <TournamentCard
+                  key={tournament.id}
+                  tournament={tournament}
+                  league={leagues.find(l => l.id === tournament.leagueId)}
+                  showStatus={showStatus}
+                  headingLevel={showSections ? 'h3' : 'h2'}
+                  onDelete={isAdmin || isMine(tournament) ? () => handleDelete(tournament) : undefined}
+                />
+              ))}
+            </div>
+          </section>
+        ))
       )}
 
-      {!isLoading && visibleTournaments.length === 0 && (
+      {!isLoading && filteredTournaments.length === 0 && (
         <EmptyState
           icon={Trophy}
           title={t(EMPTY_FILTER_TITLE[filter] ?? 'tournaments.noTournamentsFound')}

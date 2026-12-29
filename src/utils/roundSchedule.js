@@ -16,6 +16,10 @@ export const upcomingFirst = (rounds, now = Date.now()) => {
   return [...upcoming, ...rounds.filter(r => !ids.has(r.id))];
 };
 
+// Most recently played first. A round without a planned date counts from the day it was created.
+export const latestFirst = (rounds) =>
+  [...rounds].sort((a, b) => time(b.startsAt || b.createdAt) - time(a.startsAt || a.createdAt));
+
 // Formatted in the app language, not the browser locale. The year only shows
 // when it is not the current one.
 export const formatRoundDate = (iso, language, timeZone) => {
