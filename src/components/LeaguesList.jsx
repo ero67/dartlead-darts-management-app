@@ -1,20 +1,16 @@
 import React, { useState } from 'react';
-import { Plus, Trophy, Users, CalendarClock, Crown } from 'lucide-react';
+import { Plus, Crown } from 'lucide-react';
 import { useLeague } from '../contexts/LeagueContext';
 import { useAdmin } from '../contexts/AdminContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { StatusBadge } from './shared/StatusBadge';
 import { CardGridSkeleton } from './shared/LoadingState';
-import { LeagueLogo } from './shared/LeagueLogo';
 import { EmptyState } from './shared/EmptyState';
+import { LeagueCard } from './league/LeagueCard';
 import { pluralSuffix } from '@/lib/practiceGames';
-import { formatRoundDate } from '../utils/roundSchedule';
 
-const STATUS_LABEL = { active: 'leagues.statusActive', completed: 'leagues.statusCompleted', archived: 'leagues.statusArchived' };
 const EMPTY_FILTER_TITLE = {
   active: 'leagues.noActiveLeagues',
   completed: 'leagues.noCompletedLeagues',
@@ -22,8 +18,8 @@ const EMPTY_FILTER_TITLE = {
   mine: 'leagues.noMyLeagues',
 };
 
-export function LeaguesList({ onCreateLeague, onSelectLeague }) {
-  const { t, language } = useLanguage();
+export function LeaguesList({ onCreateLeague }) {
+  const { t } = useLanguage();
   const countOf = (key, n) => t(`common.${key}${pluralSuffix(n)}`, { count: n });
   const { user } = useAuth();
   const { canCreateTournaments } = useAdmin();
@@ -53,8 +49,14 @@ export function LeaguesList({ onCreateLeague, onSelectLeague }) {
     return league.status === filter;
   });
 
-  // LeagueDetail loads the league itself; fetching here only delayed navigation.
-  const handleSelectLeague = (league) => onSelectLeague(league);
+  const groups = [
+    { key: 'active', label: t('common.active'), items: filteredLeagues.filter(l => l.status === 'active') },
+    { key: 'completed', label: t('leagues.filterCompleted'), items: filteredLeagues.filter(l => l.status === 'completed') },
+    { key: 'archived', label: t('common.archived'), items: filteredLeagues.filter(l => l.status !== 'active' && l.status !== 'completed') },
+  ].filter(g => g.items.length > 0);
+  // The headings are the only place a card's status shows: skip them when the
+  // open tab already says it, or when every league is simply active.
+  const showSections = (filter === 'all' || filter === 'mine') && groups.some(g => g.key !== 'active');
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 text-foreground md:p-8">
@@ -106,60 +108,21 @@ export function LeaguesList({ onCreateLeague, onSelectLeague }) {
           )}
         </EmptyState>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filteredLeagues.map(league => (
-            <Card key={league.id} className="gap-4">
-              <CardHeader className="gap-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 items-start gap-2">
-                    <LeagueLogo src={league.logoUrl} className="size-6" />
-                    <h2 className="line-clamp-2 break-words text-base font-semibold leading-6">{league.name}</h2>
-                  </div>
-                  <StatusBadge status={league.status} t={t} label={STATUS_LABEL[league.status] && t(STATUS_LABEL[league.status])} />
-                </div>
-                {league.description && (
-                  <p className="line-clamp-2 text-sm text-muted-foreground">{league.description}</p>
-                )}
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
-                {(league.leaderName || league.nextRoundAt) && (
-                  <div className="flex flex-col gap-1.5 text-sm">
-                    {league.leaderName && (
-                      <p className="flex min-w-0 items-center gap-2">
-                        <Crown className="size-4 shrink-0" aria-hidden="true" />
-                        <span className="text-muted-foreground">{t('leagues.leader')}</span>
-                        <span className="truncate font-semibold">{league.leaderName}</span>
-                        {league.leaderPoints != null && (
-                          <span className="shrink-0 tabular-nums text-muted-foreground">{countOf('pointsCount', league.leaderPoints)}</span>
-                        )}
-                      </p>
-                    )}
-                    {league.nextRoundAt && (
-                      <p className="flex min-w-0 items-center gap-2">
-                        <CalendarClock className="size-4 shrink-0" aria-hidden="true" />
-                        <span className="text-muted-foreground">{t('leagues.nextRound')}</span>
-                        <time dateTime={league.nextRoundAt} className="truncate font-medium">{formatRoundDate(league.nextRoundAt, language)}</time>
-                      </p>
-                    )}
-                  </div>
-                )}
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                  <span className="flex items-center gap-1.5">
-                    <Users className="size-4" />
-                    {countOf('membersCount', league.memberCount || 0)}
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <Trophy className="size-4" />
-                    {countOf('tournamentsCount', league.tournamentCount || 0)}
-                  </span>
-                </div>
-              </CardContent>
-              <CardFooter className="mt-auto">
-                <Button variant="outline" className="w-full" onClick={() => handleSelectLeague(league)}>
-                  {t('leagues.openLeague')}
-                </Button>
-              </CardFooter>
-            </Card>
+        <div className="flex flex-col gap-6">
+          {groups.map(group => (
+            <section key={group.key} className="flex flex-col gap-3">
+              {showSections && (
+                <h2 className="flex items-baseline gap-2 text-sm font-semibold">
+                  {group.label}
+                  <span className="font-normal text-muted-foreground tabular-nums">{group.items.length}</span>
+                </h2>
+              )}
+              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                {group.items.map(league => (
+                  <LeagueCard key={league.id} league={league} headingLevel={showSections ? 'h3' : 'h2'} />
+                ))}
+              </div>
+            </section>
           ))}
         </div>
       )}

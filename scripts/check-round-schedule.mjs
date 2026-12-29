@@ -2,7 +2,7 @@
 // Self-check for round dates and venues (no database):
 //   node scripts/check-round-schedule.mjs
 import assert from 'node:assert/strict';
-import { upcomingRounds, upcomingFirst, formatRoundDate, roundScheduleLine, toDateTimeInput, fromDateTimeInput } from '../src/utils/roundSchedule.js';
+import { upcomingRounds, upcomingFirst, latestFirst, formatRoundDate, roundScheduleLine, toDateTimeInput, fromDateTimeInput } from '../src/utils/roundSchedule.js';
 
 const now = Date.parse('2026-10-26T12:00:00Z');
 const day = 24 * 60 * 60 * 1000;
@@ -22,6 +22,15 @@ assert.equal(ids(upcomingRounds(rounds, now)), 'soon,later');
 assert.equal(ids(upcomingFirst(rounds, now)), 'soon,later,old,none,live,missed,done-early');
 assert.deepEqual(upcomingRounds([], now), []);
 assert.equal(upcomingRounds([{ id: 'x', status: 'open_for_registration', startsAt: at(0) }], now).length, 0); // exactly now is not upcoming
+
+// Finished rounds: planned date, else the day it was created; the input stays as it was.
+const finished = [
+  { id: 'june', startsAt: null, createdAt: at(-130 * day) },
+  { id: 'planned-ahead', startsAt: at(-2 * day), createdAt: at(-40 * day) },
+  { id: 'last-week', startsAt: null, createdAt: at(-7 * day) },
+];
+assert.equal(ids(latestFirst(finished)), 'planned-ahead,last-week,june');
+assert.equal(ids(finished), 'june,planned-ahead,last-week');
 
 // App language decides the format, not the browser locale.
 const iso = `${new Date().getFullYear()}-10-31T18:00:00Z`;

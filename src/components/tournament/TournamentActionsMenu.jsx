@@ -7,12 +7,12 @@ import {
 
 // The tournament header's rarely used actions, kept out of the button row so
 // Start / TV / Edit stay the obvious ones and Delete is never one tap away.
-export function TournamentActionsMenu({ tournament, onPlayerLeft, onCopy, onDelete, t }) {
+export function TournamentActionsMenu({ tournament, onPlayerLeft, onCopy, onDelete, triggerVariant = 'outline', t }) {
   if (!onPlayerLeft && !onCopy && !onDelete) return null;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="icon" aria-label={t('common.moreActions')} title={t('common.moreActions')}>
+        <Button variant={triggerVariant} size="icon" aria-label={t('common.moreActions')} title={t('common.moreActions')}>
           <MoreHorizontal />
         </Button>
       </DropdownMenuTrigger>
