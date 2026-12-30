@@ -516,8 +516,6 @@ function AppContent() {
     }
   };
 
-  const handleSelectLeague = (league) => navigate(`/league/${league.id}`);
-
   // With sourceTournamentId: "Create next round", prefilled from that round.
   const handleCreateTournamentFromLeague = (league, sourceTournamentId, { finals } = {}) => {
     navigate(sourceTournamentId
@@ -583,9 +581,7 @@ function AppContent() {
             <PullToRefresh onRefresh={() => Promise.all([reloadTournaments(), reloadLeagues()])}>
               <Dashboard
                 onCreateTournament={handleCreateTournament}
-                onSelectTournament={handleSelectTournament}
                 onCreateLeague={handleCreateLeague}
-                onSelectLeague={handleSelectLeague}
                 onNavigate={(path) => navigate(path)}
               />
             </PullToRefresh>

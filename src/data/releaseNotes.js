@@ -4,6 +4,21 @@
 // the day it reaches the website.
 export const releaseNotes = [
   {
+    date: '2026-12-30',
+    managers: [
+      {
+        en: {
+          title: 'A new dashboard for organizers',
+          text: 'Your dashboard now opens with what matters: live boards on a match night, the last podium on a quiet day, and the next step. Below it are the league table, the best numbers of the season and how many players came to each round. With more leagues, switch between them at the top. Without a league, you see the same from your own tournaments.',
+        },
+        sk: {
+          title: 'Nový prehľad pre organizátorov',
+          text: 'Prehľad teraz začína tým dôležitým: počas hracieho večera živými terčmi, inokedy posledným pódiom a ďalším krokom. Pod ním je tabuľka ligy, najlepšie výkony sezóny a počet hráčov na jednotlivých kolách. Ak máte viac líg, prepínate ich hore. Bez ligy vidíte to isté z vlastných turnajov.',
+        },
+      },
+    ],
+  },
+  {
     date: '2026-12-29',
     everyone: [
       {

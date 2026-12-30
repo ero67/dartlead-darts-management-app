@@ -2,7 +2,9 @@ import { supabase, generateId } from '../lib/supabase.js';
 import { isValidLegDartCount } from '../utils/dartStats.js';
 import { isCricketGame } from '../lib/cricket.js';
 import { fetchAllRows } from '../lib/fetchAllRows.js';
+import { shownSeason } from '../utils/dashboard.js';
 import { compareLeagueRows, leagueTiebreakers } from '../utils/leagueOrder.js';
+import { seasonRounds } from '../utils/seasonRecap.js';
 
 // Checkout like "T20+T20+D20" (or a plain number) -> points scored.
 const getCheckoutValue = (checkout) => {
@@ -588,6 +590,47 @@ export const leagueService = {
     ]);
     if (error) throw error;
     return { results, matchCount: count || 0 };
+  },
+
+  // One league on the organizer dashboard: its rounds, the season to show (null =
+  // current), that season's table, results and match count, and the players' photos.
+  async getLeagueOverview(leagueId) {
+    const [rounds, seasons, members] = await Promise.all([
+      supabase
+        .from('tournaments')
+        .select('id, name, status, created_at, season_id, starts_at, league_final')
+        .eq('league_id', leagueId)
+        .eq('deleted', false),
+      supabase
+        .from('league_seasons')
+        .select('id, name, standings')
+        .eq('league_id', leagueId)
+        .order('ended_at', { ascending: false })
+        .limit(1),
+      supabase
+        .from('league_members')
+        .select('player:players(id, avatar_url)')
+        .eq('league_id', leagueId)
+    ]);
+    const error = rounds.error || seasons.error || members.error;
+    if (error) throw error;
+
+    const season = shownSeason(rounds.data, seasons.data);
+    const played = seasonRounds(rounds.data.map(r => ({ ...r, startsAt: r.starts_at })), season?.id ?? null);
+    const [leaderboard, { results, matchCount }] = await Promise.all([
+      season ? null : this.getLeaderboard(leagueId),
+      this.getSeasonResults(played.map(r => r.id))
+    ]);
+    return {
+      season,
+      rounds: played,
+      results,
+      matchCount,
+      table: season
+        ? season.standings.map(row => ({ id: row.player_id, name: row.name, played: row.played, points: row.points }))
+        : leaderboard.map(row => ({ id: row.player?.id, name: row.player?.name, played: row.tournamentsPlayed, points: row.totalPoints })),
+      avatarById: new Map(members.data.filter(m => m.player?.avatar_url).map(m => [m.player.id, m.player.avatar_url]))
+    };
   },
 
   // Calculate placements from tournament data and award points

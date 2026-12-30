@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Plus, Trophy, ArrowDownUp } from 'lucide-react';
 import { useAdmin } from '../contexts/AdminContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -39,7 +40,8 @@ export function TournamentsList({ tournaments, onCreateTournament, onDeleteTourn
   const { t } = useLanguage();
   const countOf = (key, n) => t(`common.${key}${pluralSuffix(n)}`, { count: n });
   const { user } = useAuth();
-  const [filter, setFilter] = useState('all'); // 'all', 'registration', 'active', 'completed', 'playing', 'mine'
+  const [searchParams] = useSearchParams(); // ?filter=mine: "All" on the dashboard
+  const [filter, setFilter] = useState(searchParams.get('filter') === 'mine' ? 'mine' : 'all'); // 'all', 'registration', 'active', 'completed', 'playing', 'mine'
   const [sortBy, setSortBy] = useState('updated'); // 'updated' (suggested order), 'created', 'name'
   const [leagueFilter, setLeagueFilter] = useState('all'); // 'all' or a league id
   const { isAdmin, canCreateTournaments } = useAdmin();

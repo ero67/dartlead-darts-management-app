@@ -2,7 +2,7 @@
 // Self-check for round dates and venues (no database):
 //   node scripts/check-round-schedule.mjs
 import assert from 'node:assert/strict';
-import { upcomingRounds, upcomingFirst, latestFirst, formatRoundDate, roundScheduleLine, toDateTimeInput, fromDateTimeInput } from '../src/utils/roundSchedule.js';
+import { upcomingRounds, upcomingFirst, latestFirst, formatRoundDate, formatShortDate, roundScheduleLine, toDateTimeInput, fromDateTimeInput } from '../src/utils/roundSchedule.js';
 
 const now = Date.parse('2026-10-26T12:00:00Z');
 const day = 24 * 60 * 60 * 1000;
@@ -42,6 +42,9 @@ assert.match(en, /31 October/);
 assert.match(en, /19:00/);
 assert.doesNotMatch(en, /\d{4}/); // current year is left out
 assert.match(formatRoundDate('2031-03-01T18:00:00Z', 'en', 'UTC'), /2031/);
+
+assert.equal(formatShortDate('2027-01-30T12:00:00Z', 'sk'), 'so 30. jan');
+assert.equal(formatShortDate('2027-01-30T12:00:00Z', 'en'), 'Sat 30 Jan');
 
 assert.equal(roundScheduleLine({ startsAt: null, venue: null }, 'en'), '');
 assert.equal(roundScheduleLine({ startsAt: null, venue: 'Pub' }, 'en'), 'Pub');
