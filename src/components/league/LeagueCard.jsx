@@ -4,7 +4,7 @@ import { CalendarClock, Crown, Trophy, Users } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Card } from '@/components/ui/card';
 import { LeagueLogo } from '../shared/LeagueLogo';
-import { formatRoundDate } from '../../utils/roundSchedule';
+import { formatRoundDate, formatShortDate, formatTime } from '../../utils/roundSchedule';
 import { pluralSuffix } from '@/lib/practiceGames';
 
 function Count({ icon, value, label }) {
@@ -26,10 +26,7 @@ export function LeagueCard({ league, headingLevel }) {
   const members = league.memberCount || 0;
   const tournaments = league.tournamentCount || 0;
 
-  // Short date ("so 30. jan o 14:30"): Intl's own short Slovak form is "so 30. 1.".
-  const next = league.nextRoundAt && new Date(league.nextRoundAt);
-  const part = (options) => new Intl.DateTimeFormat(language === 'sk' ? 'sk-SK' : 'en-GB', options).format(next);
-  const nextRound = next && (
+  const nextRound = league.nextRoundAt && (
     <time
       dateTime={league.nextRoundAt}
       title={formatRoundDate(league.nextRoundAt, language)}
@@ -38,8 +35,7 @@ export function LeagueCard({ league, headingLevel }) {
       <CalendarClock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
       <span className="sr-only">{t('leagues.nextRound')}</span>
       <span className="truncate">
-        {part({ weekday: 'short' })} {next.getDate()}{language === 'sk' && '.'} {part({ month: 'short' })}{' '}
-        {t('tournaments.atTime', { time: part({ hour: '2-digit', minute: '2-digit' }) })}
+        {formatShortDate(league.nextRoundAt, language)} {t('tournaments.atTime', { time: formatTime(league.nextRoundAt, language) })}
       </span>
     </time>
   );

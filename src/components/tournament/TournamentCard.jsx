@@ -7,7 +7,7 @@ import { PhaseBar } from '../shared/DartsAccents';
 import { LeagueLogo } from '../shared/LeagueLogo';
 import { StatusBadge } from '../shared/StatusBadge';
 import { TournamentActionsMenu } from './TournamentActionsMenu';
-import { formatRoundDate } from '../../utils/roundSchedule';
+import { formatRoundDate, formatTime } from '../../utils/roundSchedule';
 import { getTournamentPhase, isTournamentRunning, tournamentPhaseLabel, tournamentStatusClass } from '../../utils/tournamentStatus';
 import { pluralSuffix } from '@/lib/practiceGames';
 import { cn } from '@/lib/utils';
@@ -63,8 +63,7 @@ export function TournamentCard({ tournament, league, showStatus, headingLevel, o
   const players = t(`common.playersCount${pluralSuffix(playerCount)}`, { count: playerCount });
   // The status takes the venue's room next to a league name.
   const venue = showStatus && league ? null : tournament.venue;
-  const time = tournament.startsAt && new Intl.DateTimeFormat(language === 'sk' ? 'sk-SK' : 'en-GB', { hour: '2-digit', minute: '2-digit' })
-    .format(new Date(tournament.startsAt));
+  const time = tournament.startsAt && formatTime(tournament.startsAt, language);
 
   return (
     <Card className="relative flex-row gap-3 p-3 transition-colors hover:bg-accent/50">

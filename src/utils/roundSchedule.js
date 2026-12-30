@@ -31,6 +31,17 @@ export const formatRoundDate = (iso, language, timeZone) => {
   }).format(date);
 };
 
+// "Sat 30 Jan" / "so 30. jan": Intl's own short Slovak form is "so 30. 1.".
+export const formatShortDate = (iso, language) => {
+  const date = new Date(iso);
+  const part = (options) => new Intl.DateTimeFormat(language === 'sk' ? 'sk-SK' : 'en-GB', options).format(date);
+  return `${part({ weekday: 'short' })} ${date.getDate()}${language === 'sk' ? '.' : ''} ${part({ month: 'short' })}`;
+};
+
+// "19:00" in the app language.
+export const formatTime = (iso, language) =>
+  new Intl.DateTimeFormat(language === 'sk' ? 'sk-SK' : 'en-GB', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+
 // "Sat 31 October at 19:00 · Pub U Kohúta" (either part may be missing; '' if both are).
 export const roundScheduleLine = ({ startsAt, venue }, language, timeZone) =>
   [startsAt && formatRoundDate(startsAt, language, timeZone), venue].filter(Boolean).join(' · ');
